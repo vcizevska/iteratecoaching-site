@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterate Coaching | Online coaching for busy people</title>
+<link rel="canonical" href="https://iteratecoaching.com/">
+<meta property="og:title" content="Iterate Coaching">
+<meta property="og:description" content="Online training and nutrition coaching for busy people. A plan with weekly check-ins.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://iteratecoaching.com/">
+<meta property="og:image" content="https://iteratecoaching.com/img/web-gym-ww3.jpg">
+<meta name="description" content="Iterate Coaching. Online training and nutrition coaching for busy people.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: short, photo-led page in one 1000px column. Tech touches stay small:
+   mono labels, graph paper behind the hero, one terminal-style log. One red button per screen. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #101a2b;
+  --muted: #55627a;
+  --line: #cdd5df;
+  --accent: #cf3719;
+  --on-accent: #ffffff;
+  --display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1622; --surface: #172133; --ink: #e8edf3; --muted: #9ba8ba;
+    --line: #2b384c; --accent: #ff6a4d; --on-accent: #1a0a05;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1622; --surface: #172133; --ink: #e8edf3; --muted: #9ba8ba;
+  --line: #2b384c; --accent: #ff6a4d; --on-accent: #1a0a05;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+img { max-width: 100%; display: block; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.03; letter-spacing: 0.01em; text-transform: uppercase; }
+h1 { font-size: clamp(2.8rem, 7vw, 4.6rem); font-weight: 800; }
+h2 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 800; }
+h3 { font-size: 1.35rem; font-weight: 600; }
+p { margin: 0; max-width: 62ch; }
+.wrap { width: min(1000px, 100% - 40px); margin-inline: auto; }
+.mono { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding-block: 14px; }
+.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; flex: none; white-space: nowrap; }
+.brand b { font-family: var(--display); font-weight: 800; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.brand span { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; font-size: 0.95rem; }
+nav a { text-decoration: none; }
+nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.btn { display: inline-block; text-decoration: none; font-weight: 600; padding: 13px 22px; border-radius: 4px; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent); align-self: flex-start; }
+.btn:hover { filter: brightness(1.08); }
+.btn.small { padding: 8px 14px; font-size: 0.92rem; }
+.textlink { font-weight: 600; text-underline-offset: 4px; }
+
+.hero { border-bottom: 1px solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 28px 28px; background-position: -1px -1px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 40px; align-items: center; padding-block: 48px; }
+.hero-copy { background: var(--bg); padding: 28px 28px 28px 0; gap: 20px; }
+.hero-copy .lede { font-size: 1.15rem; }
+.photo { border: 1px solid var(--ink); border-radius: 4px; background: var(--surface); padding: 8px; margin: 0; }
+.photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 2px; }
+.photo figcaption { padding: 8px 2px 0; }
+
+.creds { border-bottom: 1px solid var(--line); background: var(--surface); }
+.creds ul { list-style: none; margin: 0; padding: 16px 0; display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.creds li { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.creds li::before { content: "✓"; color: var(--accent); margin-right: 8px; }
+
+section.block { padding-block: 60px; border-bottom: 1px solid var(--line); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+
+.offer { background: var(--surface); border: 2px solid var(--ink); border-radius: 4px; padding: 26px; gap: 16px; }
+.price { display: flex; align-items: baseline; gap: 8px; font-family: var(--display); font-weight: 800; font-size: 3rem; line-height: 1; }
+.price small { font-family: var(--mono); font-weight: 400; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.offer ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.offer li { padding-left: 22px; position: relative; }
+.offer li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 10px; height: 2px; background: var(--accent); }
+.fine { color: var(--muted); font-size: 0.93rem; }
+
+.example { border-left: 3px solid var(--accent); padding-left: 16px; display: flex; flex-direction: column; gap: 10px; }
+.example ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.example li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; font-size: 0.97rem; }
+.example li span { color: var(--muted); }
+.offer.second { border: 1px solid var(--line); }
+.btn.outline { background: transparent; color: var(--ink); border-color: var(--ink); }
+.chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+.chart .val { fill: var(--ink); font-size: 12px; font-weight: 500; }
+.chart .grid { stroke: var(--line); }
+.chart .avg { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.chart .trend { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linejoin: round; }
+.chart .pt { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.certs { margin: 0; }
+.certs div { padding-block: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.certs dt { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
+.certs dd { margin: 0; }
+.focus { border-left: 3px solid var(--accent); padding-left: 20px; }
+
+.about-one { align-items: center; }
+.even { align-items: stretch; }
+.fill { height: 100%; }
+.fill > .chart { margin-top: auto; }
+.even > .offer .btn { margin-top: auto; }
+.photo.grow { flex: 1 1 0; min-height: 180px; display: flex; flex-direction: column; }
+.photo.grow img { flex: 1 1 0; min-height: 0; height: 0; aspect-ratio: auto; object-position: center 40%; }
+.gear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 32px; }
+.gear > div { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.gear p { font-size: 0.97rem; color: var(--muted); }
+.gear a { color: var(--ink); }
+@media (max-width: 780px) { .gear { grid-template-columns: minmax(0, 1fr); } }
+.story { margin-top: 36px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 26px 28px; }
+.story p { max-width: 78ch; }
+@media (max-width: 780px) {
+  .photo.grow { flex: none; }
+  .photo.grow img { flex: none; height: auto; aspect-ratio: 4 / 3; }
+}
+.stackphotos { display: flex; flex-direction: column; gap: 12px; }
+.photo img.natural { aspect-ratio: auto; }
+.about-photos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+.audit .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
+.audit .stack { flex: 1 1 420px; gap: 8px; }
+
+.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 28px; }
+.faq p { color: var(--muted); font-size: 0.98rem; margin-top: 4px; }
+
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 22px; font-size: 0.9rem; color: var(--muted); }
+
+@media (max-width: 780px) {
+  .hero .wrap, .two, .faq { grid-template-columns: minmax(0, 1fr); }
+  .hero-copy { padding-right: 20px; }
+  section.block { padding-block: 44px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><b>Iterate Coaching</b><span>Data to Detail</span></a>
+    <nav aria-label="Main">
+      <a href="#coaching">Coaching</a>
+      <a href="#audit">Plan audit</a>
+      <a href="#about">About</a>
+      <a href="#questions">Questions</a>
+      <a class="btn small" data-link="apply" href="https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform">Apply</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="hero">
+  <div class="wrap">
+    <div class="hero-copy stack">
+      <p class="mono">1:1 online coaching</p>
+      <h1>Online coaching for busy people.</h1>
+      <p class="lede">I build your training and nutrition plan, check your numbers every week, and fix what isn't working.</p>
+      <a class="btn" data-link="apply" href="https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform">Apply to book a free call</a>
+      <p class="fine">Already have a plan or a coach? <a class="textlink" href="#audit">Get a one-time plan audit for $100</a>.</p>
+    </div>
+    <figure class="photo">
+      <img src="img/web-gym-ww3.jpg" alt="Vikki training with dumbbells in the gym" style="aspect-ratio: auto">
+      <figcaption class="mono">Photo: Wage War Productions</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="creds">
+  <div class="wrap">
+    <ul>
+      <li>Henselmans CPT</li>
+      <li>OCB Pro, Wellness</li>
+      <li>OCB judge</li>
+      <li>NPC competitor</li>
+      <li>Over 10 years of training</li>
+    </ul>
+  </div>
+</div>
+
+<section class="block" id="coaching">
+  <div class="wrap two even">
+    <div class="stack fill">
+      <p class="mono">How it works</p>
+      <h2>A plan with weekly check-ins.</h2>
+      <p>It starts with a short application and a free call. Then you fill out a longer form about your goal, your schedule and the gym you use, and I write your training and nutrition plan from that.</p>
+      <p>Every week you send a check-in with your weight, food, steps and how your lifts went. We make changes from there, iterating weekly.</p>
+<figure class="chart">
+        <svg viewBox="0 0 520 232" role="img" aria-label="Chart of Vikki's morning weight from October 1 to October 18, 2026. It starts at 155.5 pounds, rises to 158.1, then comes down to 151.5. A dashed trend line slopes down across the chart.">
+          <line class="grid" x1="44" y1="200.0" x2="500" y2="200.0"/><text x="36" y="203.6" text-anchor="end">150</text><line class="grid" x1="44" y1="143.3" x2="500" y2="143.3"/><text x="36" y="146.9" text-anchor="end">153</text><line class="grid" x1="44" y1="86.7" x2="500" y2="86.7"/><text x="36" y="90.3" text-anchor="end">156</text><line class="grid" x1="44" y1="30.0" x2="500" y2="30.0"/><text x="36" y="33.6" text-anchor="end">159</text>
+          <line class="avg" x1="44" y1="60.6" x2="500" y2="167.0"/>
+          <polyline class="trend" points="44.0,96.1 70.8,96.1 151.3,56.4 178.1,47.0 204.9,92.3 231.8,90.4 258.6,98.0 285.4,113.1 312.2,137.7 365.9,143.3 392.7,150.9 419.5,150.9 446.4,162.2 500.0,171.7"/>
+          <circle class="pt" cx="44.0" cy="96.1" r="3.5"/><circle class="pt" cx="70.8" cy="96.1" r="3.5"/><circle class="pt" cx="151.3" cy="56.4" r="3.5"/><circle class="pt" cx="178.1" cy="47.0" r="3.5"/><circle class="pt" cx="204.9" cy="92.3" r="3.5"/><circle class="pt" cx="231.8" cy="90.4" r="3.5"/><circle class="pt" cx="258.6" cy="98.0" r="3.5"/><circle class="pt" cx="285.4" cy="113.1" r="3.5"/><circle class="pt" cx="312.2" cy="137.7" r="3.5"/><circle class="pt" cx="365.9" cy="143.3" r="3.5"/><circle class="pt" cx="392.7" cy="150.9" r="3.5"/><circle class="pt" cx="419.5" cy="150.9" r="3.5"/><circle class="pt" cx="446.4" cy="162.2" r="3.5"/><circle class="pt" cx="500.0" cy="171.7" r="3.5"/>
+          <text class="val" x="178.1" y="38.0" text-anchor="middle">158.1</text>
+          <text class="val" x="46.0" y="114.1">155.5</text>
+          <text class="val" x="500" y="189.7" text-anchor="end">151.5</text>
+          <text class="val" x="52" y="191">Dashed line: overall trend</text>
+          <text x="44" y="222">Oct 1</text><text x="500" y="222" text-anchor="end">Oct 18</text>
+        </svg>
+        <figcaption class="fine">Daily weight and overall trend.</figcaption>
+      </figure>
+    </div>
+
+    <div class="offer stack">
+      <p class="mono">What you get</p>
+      <h3>1:1 Coaching</h3>
+      <div class="price">$350 <small>per month</small></div>
+      <ul>
+        <li>Training plan written for you</li>
+        <li>Nutrition plan written for you</li>
+        <li>Weekly check-in</li>
+        <li>Form checks. Send me a video of a lift and I'll tell you what to fix</li>
+        <li>A call once a month</li>
+        <li>Message me any time. I reply within 24 hours on weekdays</li>
+      </ul>
+      <p class="fine">I only take a few clients at a time. I coach men and women.</p>
+      <a class="btn" data-link="apply" href="https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform">Apply to book a free call</a>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="about">
+  <div class="wrap two about-one">
+    <div class="stack">
+      <p class="mono">About</p>
+      <h2>Hi, I'm Vikki.</h2>
+      <p>I'm a software test engineer by trade. I find what isn't working, get to the cause, and test solutions. I do the same with your plan. We check it every week and adjust. That's where the name Iterate comes from.</p>
+      <p>My methods are evidence-based. I use what research supports and adjust to fit your goals.</p>
+      <p>I've been training for over 10 years, most of that as a mom with a full-time job. I know what it's like to fit the gym around work, kids and travel, so I build plans that hold up on a busy week.</p>
+      <p>I compete in the NPC, I'm an OCB Pro in Wellness, and I judge OCB shows.</p>
+    </div>
+    <figure class="photo"><img src="img/web-dress.jpg" alt="Vikki" style="aspect-ratio: 3 / 4; object-position: center top"><figcaption class="mono">Off stage</figcaption></figure>
+  </div>
+  <div class="wrap">
+    <div class="story stack">
+      <p class="mono">How I got here</p>
+      <p>I've struggled with my weight most of my life. I first set foot in a gym at 13. By my early twenties I was over 200 pounds. I lost it on low-carb, and more than half of it came back after pregnancy.</p>
+      <p>After that my weight kept creeping back. I tried every diet out there, and the weight always found its way back. Eventually I'd had enough of yo-yo dieting. I learned how macros work and got back into the gym. I was scared of getting "too bulky," so I skipped any exercise that might grow my legs.</p>
+      <p>Years later I was on stage. I've competed in 8 shows in two years while working full time, with two kids in sports. Some of that came after surgery and injuries, so I know how to train around them and how tough it is.</p>
+      <p>The legs I was scared to train are now what I get judged on, and complimented on. For years I wouldn't wear shorts, even in Texas and California summers. In my 30s I finally put them back on. Lifting gave me my confidence back, and it ended up changing my life.</p>
+      <p>If you've tried every diet and you're nervous about lifting, I was too.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="certifications">
+  <div class="wrap two even">
+    <div class="stack fill">
+      <p class="mono">Certifications and experience</p>
+      <h2>What I'm trained in.</h2>
+      <dl class="certs">
+        <div><dt>Certification</dt><dd>Henselmans Certified Personal Trainer, cum laude</dd></div>
+        <div><dt>Seminars</dt><dd>Glute Lab seminar, 2025 and 2026. Glute training and nutrition</dd></div>
+        <div><dt>Competing</dt><dd>OCB Pro, Wellness. NPC competitor</dd></div>
+        <div><dt>Judging</dt><dd>OCB judge</dd></div>
+        <div><dt>Training</dt><dd>Over 10 years in the gym</dd></div>
+      </dl>
+      <figure class="photo grow"><img src="img/seminar.jpg" alt="The Glute Lab seminar room, with the three speakers shown on the screen"><figcaption class="mono">At the Glute Lab seminar</figcaption></figure>
+    </div>
+    <div class="stackphotos">
+      <figure class="photo"><img class="natural" src="img/cert-henselmans.jpg" alt="Henselmans Certified Personal Trainer certificate"><figcaption class="mono">Henselmans certificate</figcaption></figure>
+      <figure class="photo"><img class="natural" src="img/cert-seminar.jpg" alt="Certificate of completion, Ultimate Hypertrophy, Nutrition, and Glute Science Seminar, October 2026"><figcaption class="mono">Glute Lab seminar certificate, 2026</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="glutes">
+  <div class="wrap two" style="align-items: center">
+    <div class="stack focus">
+      <p class="mono">What I know best</p>
+      <h2>Glutes and shape.</h2>
+      <p>I compete in Wellness, a division judged mostly on glutes and legs, so building glutes is what I've studied and practiced the most.</p>
+      <p>I can build your plan with a focus on a feminine physique: glutes, legs, shoulders and back. Changing your shape means building muscle in the right places, so that's where the plan puts the most work.</p>
+      <p class="fine">I coach men too. This is just the area I know deepest.</p>
+    </div>
+    <figure class="photo"><img src="img/web-stage.jpg" alt="Vikki on stage at a show" style="aspect-ratio: 3 / 4"><figcaption class="mono">On stage, OCB Pro Wellness</figcaption></figure>
+  </div>
+</section>
+
+<section class="block" id="audit">
+  <div class="wrap two">
+    <div class="stack">
+      <p class="mono">Already have a plan or a coach?</p>
+      <h2>Get a one-time plan audit.</h2>
+      <p>This is for you if you're stuck, or you're not sure your current plan makes sense, and you don't need ongoing coaching.</p>
+      <p>You send me your training plan, your nutrition and your recent numbers. I review all of it, identify what can be improved, and suggest changes.</p>
+      <p>It's also a good way to get a feel for my approach without committing to months of coaching.</p>
+    </div>
+    <div class="offer second stack">
+      <p class="mono">One time</p>
+      <h3>Plan Audit</h3>
+      <div class="price">$100 <small>one time</small></div>
+      <ul>
+        <li>Review of your training plan</li>
+        <li>Review of your nutrition</li>
+        <li>Written list of suggested changes</li>
+        <li>A week of follow-up messages to clarify anything</li>
+        <li>No monthly commitment</li>
+        <li>Want to talk it through? Add a call for $50 more</li>
+      </ul>
+      <a class="btn outline" data-link="audit" href="https://docs.google.com/forms/d/e/1FAIpQLSfE2yzvdMa7ebu5kmYmkw5yZlZY_-5uCsqxvNfd6cTXcWPXGw/viewform">Request a plan audit</a>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="questions">
+  <div class="wrap">
+    <p class="mono">Questions</p>
+    <div class="faq">
+      <div><h3>What do I have to track?</h3><p>Your morning weight, what you eat, your steps and your lifts. The weekly check-in takes a few minutes.</p></div>
+      <div><h3>Do I need a certain gym?</h3><p>No. I write the plan for the equipment you have.</p></div>
+      <div><h3>What happens after I apply?</h3><p>I read every application myself and email you to set up a short, free call. We talk through your goal and how coaching works, and you decide if you want to start.</p></div>
+      <div><h3>Coaching or the audit?</h3><p>If you want me to write your plan and adjust it every week, apply for coaching. If you just want your current plan checked once, get the audit.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="gear">
+  <div class="wrap stack">
+    <p class="mono">What I use</p>
+    <p class="fine">I'm an affiliate for these brands and earn a commission if you use my code, VIKKI.</p>
+    <div class="gear">
+      <div><h3>RP apps</h3><p>Diet and training apps.</p><p><a class="textlink" href="https://rp.app/diet/code/VIKKI">Diet app</a> · <a class="textlink" href="https://rp.app/hypertrophy/code/VIKKI">Hypertrophy app</a> · <a class="textlink" href="https://rp.app/code/VIKKI">Both</a></p></div>
+      <div><h3>TORQ</h3><p>Lifting gear.</p><p><a class="textlink" href="http://torq-gear.com/VIKKI">Shop with code VIKKI</a></p></div>
+      <div><h3>Evogen</h3><p>Supplements.</p><p><a class="textlink" href="https://evogen-nutrition.myshopify.com/discount/VIKKI">Shop with code VIKKI</a></p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Iterate Coaching. Houston, TX. Online coaching.</span>
+    <span><a href="https://www.instagram.com/vicarine7/">Instagram @vicarine7</a></span>
+  </div>
+</footer>
+
+<script>
+// Swap these two when the form links are final. Every button on the page follows them.
+var LINKS = { apply: "https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform", audit: "https://docs.google.com/forms/d/e/1FAIpQLSfE2yzvdMa7ebu5kmYmkw5yZlZY_-5uCsqxvNfd6cTXcWPXGw/viewform" };
+document.querySelectorAll("[data-link]").forEach(function (a) {
+  var url = LINKS[a.getAttribute("data-link")];
+  if (url) a.setAttribute("href", url);
+});
+</script>
+</body>
+</html>
