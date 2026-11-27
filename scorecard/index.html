@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Your Plan | Iterate Coaching</title>
+<meta name="description" content="Ten yes or no questions to check your training and nutrition plan. Takes about two minutes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column, one question on screen at a time, two big tap targets.
+   Same tokens as the main Iterate Coaching site. One red button per screen. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #101a2b;
+  --muted: #55627a;
+  --line: #cdd5df;
+  --accent: #cf3719;
+  --on-accent: #ffffff;
+  --display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1622; --surface: #172133; --ink: #e8edf3; --muted: #9ba8ba;
+    --line: #2b384c; --accent: #ff6a4d; --on-accent: #1a0a05;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1622; --surface: #172133; --ink: #e8edf3; --muted: #9ba8ba;
+  --line: #2b384c; --accent: #ff6a4d; --on-accent: #1a0a05;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; font-weight: 800; }
+h1 { font-size: clamp(2.2rem, 8vw, 3.2rem); }
+h2 { font-size: clamp(1.6rem, 6vw, 2.1rem); text-transform: none; font-family: var(--body); font-weight: 600; line-height: 1.25; letter-spacing: 0; }
+p { margin: 0; }
+.wrap { width: min(560px, 100% - 40px); margin-inline: auto; }
+.mono { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.fine { color: var(--muted); font-size: 0.93rem; }
+
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-block: 14px; }
+.top b { font-family: var(--display); font-weight: 800; font-size: 1.4rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.top span { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+
+main { padding-block: 28px 48px; }
+.intro { margin-bottom: 22px; gap: 10px; }
+
+.card { background: var(--surface); border: 2px solid var(--ink); border-radius: 4px; padding: 22px; gap: 18px; }
+.meter { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+.q { min-height: 5.2em; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+button { font: inherit; cursor: pointer; }
+.ans { padding: 18px 10px; font-weight: 600; font-size: 1.1rem; border-radius: 4px; border: 2px solid var(--ink); background: transparent; color: var(--ink); }
+.ans:active { background: var(--ink); color: var(--bg); }
+@media (hover: hover) { .ans:hover { background: var(--ink); color: var(--bg); } }
+.ans { -webkit-tap-highlight-color: transparent; }
+.back { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; font-size: 0.93rem; }
+.back[hidden] { display: none; }
+
+.score { display: flex; align-items: baseline; gap: 10px; font-family: var(--display); font-weight: 800; font-size: 4.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.score small { font-family: var(--mono); font-weight: 400; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.gaps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.gaps li { padding-left: 22px; position: relative; }
+.gaps li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 10px; height: 2px; background: var(--accent); }
+.gaps b { font-weight: 600; }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.btn { display: block; text-align: center; text-decoration: none; font-weight: 600; padding: 15px 22px; border-radius: 4px; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent); }
+.btn:hover { filter: brightness(1.08); }
+.addr { font-family: var(--mono); font-size: 0.9rem; word-break: break-all; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="wrap" href="/" style="text-decoration:none"><b>Iterate Coaching</b><span>Data to Detail</span></a>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="intro stack" id="intro">
+      <p class="mono">Free scorecard</p>
+      <h1>Test your plan.</h1>
+      <p>Ten yes or no questions about your training and nutrition. It takes about two minutes, and there's no sign-up.</p>
+    </div>
+
+    <section class="card stack" id="quiz" aria-live="polite">
+      <div class="meter">
+        <span class="mono" id="count">Question 1 of 10</span>
+        <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+      </div>
+      <p class="mono" id="area">Training</p>
+      <h2 class="q" id="question"></h2>
+      <div class="answers">
+        <button class="ans" id="yes" type="button">Yes</button>
+        <button class="ans" id="no" type="button">No</button>
+      </div>
+      <button class="back" id="back" type="button" hidden>Back one question</button>
+    </section>
+
+    <section class="card stack" id="result" hidden aria-live="polite">
+      <p class="mono">Your score</p>
+      <div class="score"><span id="points">0</span><small id="outof">out of 10</small></div>
+      <p id="verdict"></p>
+      <div class="stack" id="gapbox">
+        <p class="mono">What to look at first</p>
+        <ul class="gaps" id="gaps"></ul>
+      </div>
+      <hr class="rule">
+      <p><b>Want a second pair of eyes?</b> Email me your current plan and I'll tell you the one change I'd make first. It's free.</p>
+      <a class="btn" id="mail" href="#">Email me your plan</a>
+      <p class="fine">If the button doesn't open your email, send your plan to <span class="addr" id="addr"></span></p>
+      <button class="back" id="again" type="button">Start over</button>
+    </section>
+
+  </div>
+</main>
+
+<script>
+// Change this to the address that should receive plans.
+var EMAIL = "vikki@iteratecoaching.com";
+
+// q: the question. fix: what shows on the result screen when the answer is No.
+var QUESTIONS = [
+  { area: "Training", q: "Do you log your lifts (weight and reps) every session?",
+    fix: ["Log your lifts.", "Write down weight and reps every session so you can see if you're improving."] },
+  { area: "Training", q: "Are most of your main lifts up compared to 8 weeks ago?",
+    fix: ["Your lifts aren't going up.", "If the numbers haven't moved in 8 weeks, something in the plan needs to change."] },
+  { area: "Training", q: "Is each muscle you want to grow trained at least twice a week?",
+    fix: ["Train it twice a week.", "Once a week is usually not enough work for a muscle you want to grow."] },
+  { area: "Training", q: "Do most of your sets end within a few reps of failure?",
+    fix: ["Push your sets harder.", "Most sets should end with only a few reps left in you."] },
+  { area: "Nutrition", q: "Do you hit your calorie target most days?",
+    fix: ["Hit your calories.", "Set a daily calorie target and stay close to it most days."] },
+  { area: "Nutrition", q: "Do you hit your protein target most days?",
+    fix: ["Hit your protein.", "Most people eat less protein than they think."] },
+  { area: "Nutrition", q: "Do you know your average weight over the last two weeks?",
+    fix: ["Track your weight.", "Weigh in most mornings and look at the two-week average, not one day."] },
+  { area: "Lifestyle", q: "Do you sleep 7 hours or more most nights?",
+    fix: ["Sleep more.", "Short sleep makes it harder to build muscle and to stick to your food plan."] },
+  { area: "Lifestyle", q: "Do you get at least 7,000 steps most days?",
+    fix: ["Walk more.", "Daily steps add up to more than most people expect, for fat loss and for health."] },
+  { area: "Lifestyle", q: "Did you miss fewer than two planned workouts in the last month?",
+    fix: ["Your plan doesn't fit your week.", "If you keep missing workouts, the plan asks for more days than you have."] }
+];
+
+var answers = [];
+var i = 0;
+var $ = function (id) { return document.getElementById(id); };
+
+function showQuestion() {
+  var item = QUESTIONS[i];
+  $("count").textContent = "Question " + (i + 1) + " of " + QUESTIONS.length;
+  $("fill").style.width = (i / QUESTIONS.length * 100) + "%";
+  $("area").textContent = item.area;
+  $("question").textContent = item.q;
+  $("back").hidden = i === 0;
+}
+
+function verdictFor(score) {
+  if (score >= 9) return "Your plan covers the basics. If progress is still slow, the cause is in the details.";
+  if (score >= 6) return "Your plan has a few gaps. Fixing them is usually where progress picks back up.";
+  return "Your plan is missing several of the basics. Most of them are simple to fix.";
+}
+
+function showResult() {
+  var misses = QUESTIONS.filter(function (_, n) { return answers[n] === false; });
+  var score = QUESTIONS.length - misses.length;
+  $("points").textContent = score;
+  $("verdict").textContent = verdictFor(score);
+  var list = $("gaps");
+  list.textContent = "";
+  misses.forEach(function (m) {
+    var li = document.createElement("li");
+    var b = document.createElement("b");
+    b.textContent = m.fix[0];
+    li.appendChild(b);
+    li.appendChild(document.createTextNode(" " + m.fix[1]));
+    list.appendChild(li);
+  });
+  $("gapbox").hidden = misses.length === 0;
+
+  var body = "My scorecard result: " + score + " out of " + QUESTIONS.length + ".\n";
+  if (misses.length) body += "I answered No to:\n" + misses.map(function (m) { return "- " + m.q; }).join("\n") + "\n";
+  body += "\nMy current plan is attached or pasted below.\n";
+  $("mail").href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Scorecard: my plan") + "&body=" + encodeURIComponent(body);
+  $("addr").textContent = EMAIL;
+
+  $("intro").hidden = true;
+  $("quiz").hidden = true;
+  $("result").hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function answer(value) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  answers[i] = value;
+  if (i < QUESTIONS.length - 1) { i += 1; showQuestion(); }
+  else showResult();
+}
+
+$("yes").addEventListener("click", function () { answer(true); });
+$("no").addEventListener("click", function () { answer(false); });
+$("back").addEventListener("click", function () { if (i > 0) { i -= 1; showQuestion(); } });
+$("again").addEventListener("click", function () {
+  answers = []; i = 0;
+  $("result").hidden = true; $("intro").hidden = false; $("quiz").hidden = false;
+  showQuestion();
+});
+
+showQuestion();
+</script>
+</body>
+</html>
