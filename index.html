@@ -182,6 +182,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <h1>Online coaching for busy people.</h1>
       <p class="lede">I build your training and nutrition plan, check your numbers every week, and fix what isn't working.</p>
       <a class="btn" data-link="apply" href="https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform">Apply to book a free call</a>
+      <p class="fine">Not ready for monthly coaching? <a class="textlink" href="#plan">Start with an 8-week plan for $100</a>.</p>
       <p class="fine">Already have a plan or a coach? <a class="textlink" href="#audit">Get a one-time plan audit for $100</a>.</p>
     </div>
     <figure class="photo portrait">
@@ -301,6 +302,31 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </div>
 </section>
 
+<section class="block" id="plan">
+  <div class="wrap two">
+    <div class="stack">
+      <p class="mono">New here?</p>
+      <h2>Start with an 8-week plan.</h2>
+      <p>This is for you if you want a plan built for you and you're fine running it on your own.</p>
+      <p>You fill out a form about your goal, your schedule and the gym you use. I write your training and nutrition plan for the next 8 weeks from that.</p>
+      <p>There are no weekly check-ins with this one. If you want me to adjust the plan as you go, that's coaching.</p>
+    </div>
+    <div class="offer second stack">
+      <p class="mono">First-time clients</p>
+      <h3>8-Week Plan</h3>
+      <div class="price">$100 <small>one time</small></div>
+      <ul>
+        <li>8-week training plan written for you</li>
+        <li>Nutrition plan written for you</li>
+        <li>A week of follow-up messages to clarify anything</li>
+        <li>No monthly commitment</li>
+        <li>One per person</li>
+      </ul>
+      <a class="btn outline" data-link="plan" href="https://docs.google.com/forms/d/e/1FAIpQLSdNYyCgjYLNX-G1Qo2xTjAN_lKyjQPwx6x_i90oQwSccgst2A/viewform">Request an 8-week plan</a>
+    </div>
+  </div>
+</section>
+
 <section class="block" id="audit">
   <div class="wrap two">
     <div class="stack">
@@ -334,7 +360,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div><h3>What do I have to track?</h3><p>Your morning weight, what you eat, your steps and your lifts. The weekly check-in takes a few minutes.</p></div>
       <div><h3>Do I need a certain gym?</h3><p>No. I write the plan for the equipment you have.</p></div>
       <div><h3>What happens after I apply?</h3><p>I read every application myself and email you to set up a short, free call. We talk through your goal and how coaching works, and you decide if you want to start.</p></div>
-      <div><h3>Coaching or the audit?</h3><p>If you want me to write your plan and adjust it every week, apply for coaching. If you just want your current plan checked once, get the audit.</p></div>
+      <div><h3>Coaching, the 8-week plan or the audit?</h3><p>If you want me to write your plan and adjust it every week, apply for coaching. If you want a plan to run on your own, get the 8-week plan. If you just want your current plan checked once, get the audit.</p></div>
     </div>
   </div>
 </section>
@@ -362,7 +388,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
 <script>
 // Swap these two when the form links are final. Every button on the page follows them.
-var LINKS = { apply: "https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform", audit: "https://docs.google.com/forms/d/e/1FAIpQLSfE2yzvdMa7ebu5kmYmkw5yZlZY_-5uCsqxvNfd6cTXcWPXGw/viewform" };
+var LINKS = { apply: "https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform", audit: "https://docs.google.com/forms/d/e/1FAIpQLSfE2yzvdMa7ebu5kmYmkw5yZlZY_-5uCsqxvNfd6cTXcWPXGw/viewform",
+  plan: "https://docs.google.com/forms/d/e/1FAIpQLSdNYyCgjYLNX-G1Qo2xTjAN_lKyjQPwx6x_i90oQwSccgst2A/viewform" };
 document.querySelectorAll("[data-link]").forEach(function (a) {
   var url = LINKS[a.getAttribute("data-link")];
   if (url) a.setAttribute("href", url);
