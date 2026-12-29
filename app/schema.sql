@@ -43,7 +43,8 @@ create table if not exists public.intakes (
 create table if not exists public.invites (
   email text primary key check (email = lower(email)),
   kind text not null check (kind in ('plan', 'coaching')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  program jsonb  -- optional: a program attached ahead of time, assigned when they sign up
 );
 
 create index if not exists sessions_client_date on public.sessions (client_id, date desc);
@@ -55,6 +56,11 @@ returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, email) values (new.id, new.email)
   on conflict (id) do nothing;
+  -- A program the coach attached to this email ahead of time is assigned at sign-up.
+  insert into public.programs (client_id, title, data, active)
+  select new.id, coalesce(i.program ->> 'title', 'Program'), i.program, true
+  from public.invites i
+  where i.email = lower(new.email) and i.program is not null;
   return new;
 end $$;
 

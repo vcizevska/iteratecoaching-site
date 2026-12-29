@@ -31,7 +31,7 @@
     Promise.all([
       sb.from("profiles").select("id,email,display_name,created_at").order("created_at", { ascending: true }),
       sb.from("sessions").select("client_id,date").order("date", { ascending: false }).limit(2000),
-      sb.from("invites").select("email,kind,created_at").order("created_at", { ascending: true })
+      sb.from("invites").select("email,kind,created_at,program").order("created_at", { ascending: true })
     ]).then(function (res) {
       if (res[0].error || res[1].error || res[2].error) { showBanner("Could not load clients: " + (res[0].error || res[1].error || res[2].error).message); return; }
       clients = res[0].data || []; lastLogged = {}; invites = res[2].data || [];
@@ -89,7 +89,24 @@
       var list = el("div", "clients");
       waiting.forEach(function (i) {
         var row = el("div", "client"); row.style.cursor = "default";
-        row.appendChild(el("span", null, i.email + (i.kind === "plan" ? " · 8-week plan" : " · 1:1 coaching")));
+        var hasProg = i.program && typeof i.program === "object";
+        row.appendChild(el("span", null, i.email + (i.kind === "plan" ? " · 8-week plan" : " · 1:1 coaching") + (hasProg ? " · program ready: " + (i.program.title || "untitled") : "")));
+        var acts = el("div", "row");
+        if (!hasProg) {
+          // Attaches the starter program to this email so it is already assigned when they first sign in.
+          var at = el("button", "linkbtn", "Attach starter program"); at.type = "button"; at.id = "attach-" + i.email.replace(/[^a-z0-9]/g, "-");
+          at.addEventListener("click", function () {
+            at.disabled = true; msg.className = "sub"; msg.textContent = "Attaching...";
+            fetch("programs/first-strength.json").then(function (r) { if (!r.ok) throw new Error("template"); return r.json(); }).then(function (data) {
+              var why = A.validateProgram(data); if (why) throw new Error(why);
+              return sb.from("invites").update({ program: data }).eq("email", i.email).select("email");
+            }).then(function (r) {
+              if (r.error || !r.data || !r.data.length) throw new Error(r.error ? r.error.message : "the server did not accept the change.");
+              setStatus("Program attached", true); loadClients();
+            }).catch(function (e) { at.disabled = false; msg.className = "err"; msg.textContent = "Not attached: " + (e && e.message ? e.message : "could not reach the server."); });
+          });
+          acts.appendChild(at);
+        }
         var rm = el("button", "linkbtn", "Remove"); rm.type = "button";
         rm.addEventListener("click", function () {
           rm.disabled = true;
@@ -98,7 +115,7 @@
             loadClients();
           }, function () { rm.disabled = false; msg.className = "err"; msg.textContent = "Not removed: could not reach the server."; });
         });
-        row.appendChild(rm); list.appendChild(row);
+        acts.appendChild(rm); row.appendChild(acts); list.appendChild(row);
       });
       card.appendChild(list);
     }

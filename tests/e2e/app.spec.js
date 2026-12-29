@@ -3,14 +3,14 @@ const { test, expect } = require("@playwright/test");
 const h = require("./helpers");
 
 test.describe("Training log, coach view and access rules", () => {
-  let db, coach, clientA, clientB, planUser, emails = {};
+  let db, coach, clientA, clientB, planUser, readyUser, emails = {};
   const program = h.starterProgram();
   const firstDay = program.days[0];
   const firstEx = firstDay.exercises[0];
 
   test.beforeAll(async () => {
     db = h.admin();
-    emails = { coach: h.testEmail("coach"), a: h.testEmail("client-a"), b: h.testEmail("client-b"), plan: h.testEmail("plan"), added: h.testEmail("added") };
+    emails = { coach: h.testEmail("coach"), a: h.testEmail("client-a"), b: h.testEmail("client-b"), plan: h.testEmail("plan"), added: h.testEmail("added"), ready: h.testEmail("ready") };
     coach = await h.createUser(db, emails.coach);
     clientA = await h.createUser(db, emails.a);
     clientB = await h.createUser(db, emails.b);
@@ -28,7 +28,7 @@ test.describe("Training log, coach view and access rules", () => {
     for (const s of steps) { const r = await s; if (r.error) throw new Error("Test setup failed: " + r.error.message); }
   });
   test.afterAll(async () => {
-    for (const u of [clientA, clientB, planUser, coach]) await h.deleteUser(db, u && u.id);
+    for (const u of [clientA, clientB, planUser, readyUser, coach]) await h.deleteUser(db, u && u.id);
     await h.removeAddedEmails(db, [emails.added]);
   });
 
@@ -69,9 +69,23 @@ test.describe("Training log, coach view and access rules", () => {
     await page.locator("label.opt", { hasText: "8-week plan customer" }).click();
     await page.getByRole("button", { name: "Add client" }).click();
     await expect(page.locator("#plan-card")).toContainText(emails.added);
+    await page.locator("#attach-" + emails.added.toLowerCase().replace(/[^a-z0-9]/g, "-")).click();
+    await expect(page.locator("#plan-card")).toContainText("program ready: " + program.title);
     const row = await db.from("invites").select("kind").eq("email", emails.added).single();
     expect(row.error).toBeNull();
     expect(row.data.kind).toBe("plan");
+  });
+
+  test("a program attached to an email is assigned the moment that person signs up", async ({ page }) => {
+    const pre = await db.from("invites").upsert({ email: emails.ready.toLowerCase(), kind: "plan", program: program }, { onConflict: "email" });
+    expect(pre.error).toBeNull();
+    readyUser = await h.createUser(db, emails.ready, "plan");
+    const assigned = await db.from("programs").select("title,active").eq("client_id", readyUser.id);
+    expect(assigned.error).toBeNull();
+    expect(assigned.data).toHaveLength(1);
+    expect(assigned.data[0]).toMatchObject({ title: program.title, active: true });
+    await h.signInThroughPage(page, db, emails.ready, "/app/#signin");
+    await expect(page.locator("#title")).toHaveText(program.title);
   });
 
   test("8-week plan customer skips the coaching intake", async ({ page }) => {
