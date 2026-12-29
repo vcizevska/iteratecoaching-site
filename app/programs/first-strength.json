@@ -2,12 +2,15 @@
  "title": "First strength program",
  "unit": "lb",
  "rules": [
-  "Days A, B and C are the week. Keep a day between them. Day D is extra, only on a day you feel fresh.",
-  "Stop each set with about 2 reps left. Clean reps matter more than weight.",
-  "Slow on the way down, about 2 to 3 seconds.",
-  "Rest about 2 minutes on thrusts, leg press and split squats, about 1 minute on the rest.",
-  "When every set reaches the top of the rep range and it felt clean, add the smallest weight next time.",
-  "Stay in the range that does not hurt. If pain goes past mild, or it is worse the next morning, cut the range or the weight, or skip that lift.",
+  "Train Day A, B and C each week with a rest day between them. Day D is optional.",
+  "Stop each set with about two reps in reserve.",
+  "Form over load: don't add weight mindlessly. Make sure you can keep good form.",
+  "Slow and controlled on the way down.",
+  "Rest about 2 minutes on thrusts, leg press and split squats, about 1 minute on everything else.",
+  "Adding weight: if you reach the top of the rep range on two sets in a row, increase the weight. If the new weight gets you back into the rep range within a rep or two, keep it. If it doesn't, drop back to the old weight and add a few reps until you can increase.",
+  "Example: the plan says 10-12 reps and you did two sets of 12 at 40 lb. Add 5 lb next time. If you get 8-10 reps with the new weight, keep it. If you only get 7 or fewer, drop back (or try adding just 2.5 lb) and do 13 reps next time. Once you can do 13 reps for two sets, try increasing again.",
+  "Pain: cut the range or the weight. If it still hurts, skip it and let me know.",
+  "Machine exercises: if the lightest weight is too hard or hurts your knee, do eccentric overload. Two legs on the way up, one leg on the way down.",
   "Single-leg lifts: start with the weaker side and match the reps on the other side."
  ],
  "days": [
@@ -65,11 +68,11 @@
      "start": 35
     },
     {
-     "id": "sideraise",
-     "name": "Side-lying leg raise",
+     "id": "hipraise",
+     "name": "Side-lying hip raise",
      "sets": 2,
-     "reps": "12-15 each side",
-     "cue": "Top leg straight and a little behind you, toes forward. Lift slow, no rocking.",
+     "reps": "8-12 each side",
+     "cue": "On your side, propped on your forearm, knees bent. Bottom knee stays on the floor. Lift your hips up and forward and open the top knee. Lower slow.",
      "bw": true
     }
    ]
@@ -203,11 +206,11 @@
      "cue": "Pause 1 second at the bottom and at the top. Ankles straight, no rolling out."
     },
     {
-     "id": "sideraise",
-     "name": "Side-lying leg raise",
+     "id": "hipraise",
+     "name": "Side-lying hip raise",
      "sets": 2,
-     "reps": "12-15 each side",
-     "cue": "Top leg straight and a little behind you, toes forward. Lift slow, no rocking.",
+     "reps": "8-12 each side",
+     "cue": "On your side, propped on your forearm, knees bent. Bottom knee stays on the floor. Lift your hips up and forward and open the top knee. Lower slow.",
      "bw": true
     }
    ]

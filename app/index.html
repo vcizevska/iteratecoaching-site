@@ -11,18 +11,24 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <div class="brand">Iterate Coaching</div>
-      <h1 id="title">Training log</h1>
-      <div class="sub" id="today"></div>
-    </div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><b>Iterate Coaching</b><span>Data to Detail</span></a>
     <div class="toplinks">
       <a id="coachLink" href="coach.html" hidden>Coach view</a>
       <button class="linkbtn" id="signOut" type="button" hidden>Sign out</button>
     </div>
-  </header>
+  </div>
+</header>
+<div class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="mono" id="today"></p>
+      <h1 id="title">Training log</h1>
+    </div>
+  </div>
+</div>
+<div class="wrap body">
   <div class="banner" id="banner" role="alert" hidden></div>
   <div class="status" id="status" role="status"></div>
   <main id="main"></main>

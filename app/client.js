@@ -160,7 +160,7 @@
     var head = el("div", "dayhead"), left = el("div");
     left.appendChild(el("h2", null, day.title)); if (day.note) left.appendChild(el("div", "sub", day.note));
     var prog = el("div", "prog"); prog.id = "prog"; head.appendChild(left); head.appendChild(prog); sec.appendChild(head);
-    var bar = el("div", "bar"), fill = el("i"); fill.id = "barFill"; bar.appendChild(fill); sec.appendChild(bar);
+    var bar = el("div", "bar-track"), fill = el("i"); fill.id = "barFill"; bar.appendChild(fill); sec.appendChild(bar);
     var list = el("div", "list");
     day.exercises.forEach(function (ex) {
       var card = el("article", "ex");
@@ -198,8 +198,12 @@
     sec.appendChild(list); main.appendChild(sec);
 
     if (Array.isArray(program.rules) && program.rules.length) {
-      var rules = el("details", "box"); rules.open = true; rules.appendChild(el("summary", null, "Rules for every set"));
-      var ul = el("ul"); program.rules.forEach(function (t) { ul.appendChild(el("li", null, String(t))); }); rules.appendChild(ul); main.appendChild(rules);
+      var rules = el("details", "box"); rules.open = true; rules.appendChild(el("summary", null, "How to train"));
+      var ul = el("ul"); program.rules.forEach(function (t) {
+        t = String(t); var li = el("li"), m = /^([A-Z][^:.]{2,40}):\s+(.+)$/.exec(t);
+        if (m) { li.appendChild(el("b", null, m[1] + ". ")); li.appendChild(document.createTextNode(m[2].charAt(0).toUpperCase() + m[2].slice(1))); } else li.textContent = t;
+        ul.appendChild(li);
+      }); rules.appendChild(ul); main.appendChild(rules);
     }
     var hb = el("details", "box"); hb.appendChild(el("summary", null, "Past sessions for this day"));
     var h = el("div", "hist"), arr = [];
