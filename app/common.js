@@ -85,8 +85,10 @@
 
   // First screen for someone who is not signed in: clients go on to sign in, everyone else to the right form.
   function mountStart(box) {
-    var known = false; try { known = localStorage.getItem("ic.client") === "1"; } catch (e) {}
-    if (known) { mountAuth(box); return; }
+    // iteratecoaching.com/app/#signin is the direct link for existing clients: it skips this menu.
+    var direct = location.hash === "#signin";
+    var known = false; try { if (direct) localStorage.setItem("ic.client", "1"); known = localStorage.getItem("ic.client") === "1"; } catch (e) {}
+    if (direct || known) { mountAuth(box); return; }
     box.textContent = "";
     var card = el("div", "card");
     card.appendChild(el("h2", null, "What brings you here?"));

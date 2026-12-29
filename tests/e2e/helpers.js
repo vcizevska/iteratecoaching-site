@@ -7,9 +7,11 @@ const { createClient } = require("@supabase/supabase-js");
 const fs = require("fs");
 const path = require("path");
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
-const SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+// A pasted secret often carries a stray line break or space. Use the first non-empty piece only.
+function clean(v) { return String(v || "").split(/\s+/).filter(Boolean)[0] || ""; }
+const SUPABASE_URL = clean(process.env.SUPABASE_URL);
+const PUBLISHABLE_KEY = clean(process.env.SUPABASE_PUBLISHABLE_KEY);
+const SECRET_KEY = clean(process.env.SUPABASE_SECRET_KEY);
 
 function requireEnv() {
   const missing = [];
@@ -18,6 +20,7 @@ function requireEnv() {
   if (!SECRET_KEY) missing.push("SUPABASE_SECRET_KEY");
   // Loud on purpose: a missing setting fails the run, it never skips it.
   if (missing.length) throw new Error("Missing settings: " + missing.join(", ") + ". Add them as GitHub Actions secrets or variables.");
+  if (!/^(sb_secret_|eyJ)/.test(SECRET_KEY)) throw new Error("SUPABASE_SECRET_KEY does not look like a Supabase secret key (it should start with sb_secret_). Copy it again from Supabase, Settings, API Keys, Secret keys.");
 }
 
 function admin() {

@@ -21,6 +21,12 @@ test.describe("Sign-up and intake", () => {
     }
   });
 
+  test("direct sign-in link skips the menu", async ({ page }) => {
+    await page.goto("/app/#signin");
+    await expect(page.locator("#auth-email")).toBeVisible();
+    await expect(page.locator("#start-client")).toHaveCount(0);
+  });
+
   test("new client signs in, completes the intake and waits for a program", async ({ page }) => {
     await h.signInThroughPage(page, db, email, "/app/");
 
