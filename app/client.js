@@ -76,6 +76,7 @@
         main.textContent = "";
         document.getElementById("title").textContent = "Training log";
         main.appendChild(el("div", "card", pr.error ? "Your program could not be loaded. Check your connection and reload." : "Thanks, your answers are in. Your coach hasn't assigned a program yet. Check back soon."));
+        if (intakeAnswers.parq === "Not yet") main.appendChild(parqCard());
         var ed = el("button", "linkbtn", "Edit my intake answers"); ed.type = "button"; ed.style.alignSelf = "flex-start";
         ed.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); }); main.appendChild(ed);
         return;
@@ -119,6 +120,15 @@
   function intakeFailed(why) {
     setStatus("Not saved to the server");
     showBanner("Your answers are not saved to the server yet (" + why + "). They are kept on this phone. Keep going and they will be sent with your next answer.");
+  }
+
+  // Shown until the client changes their PAR-Q+ answer to "Yes" in the intake.
+  function parqCard() {
+    var c = el("div", "card"); c.id = "parq-card";
+    c.appendChild(el("h2", null, "One thing left"));
+    c.appendChild(window.Intake.parqBlock("Your PAR-Q+ health questionnaire is not back yet. I need it before your plan starts."));
+    c.appendChild(el("p", "sub", "Once you have emailed it, tap \"Edit my intake answers\" at the bottom and change the PAR-Q+ answer to Yes."));
+    return c;
   }
 
   function mergeServer(rows) {
@@ -196,6 +206,7 @@
   function render() {
     main.textContent = "";
     var unit = typeof program.unit === "string" ? program.unit : "lb";
+    if (intakeAnswers.parq === "Not yet") main.appendChild(parqCard());
     var nav = el("nav", "days"); nav.setAttribute("aria-label", "Workout days");
     program.days.forEach(function (d) {
       var b = el("button", "day"); b.type = "button"; b.setAttribute("aria-pressed", d.id === current ? "true" : "false");

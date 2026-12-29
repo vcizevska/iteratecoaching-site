@@ -44,6 +44,13 @@ test.describe("Sign-up and intake", () => {
 
     for (let step = 1; step <= 6; step++) {
       await expect(page.getByText("Step " + step + " of 6")).toBeVisible();
+      if (step === 5) {
+        // The official PAR-Q+ is linked, not rebuilt, and the link still works.
+        const href = await page.locator("#parq-link").getAttribute("href");
+        expect(href).toMatch(/^https:\/\/eparmedx\.com\/.+\.pdf$/);
+        const res = await page.request.get(href);
+        expect(res.status(), "PAR-Q+ download link").toBe(200);
+      }
       await fillNeededAnswers(page);
       if (step < 6) await page.getByRole("button", { name: "Next" }).click();
     }

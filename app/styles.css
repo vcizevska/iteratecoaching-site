@@ -126,3 +126,5 @@ fieldset .help{margin:-4px 0 8px}
 .choice:hover{border-left-color:var(--accent);background:var(--bg)}
 .choice b{font-weight:600}
 .choice span{font-size:.9rem;color:var(--muted)}
+.parq{border-left:3px solid var(--accent);padding-left:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.parq .btn{text-decoration:none}

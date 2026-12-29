@@ -3,6 +3,21 @@
   "use strict";
   var A = window.App, el = A.el;
   var YN = ["Yes", "No"];
+  // The official form, linked as is. Its terms require the whole questionnaire with no changes,
+  // so it is never rebuilt inside this app. Check the link when eparmedx.com posts a new year's form.
+  var PARQ = {
+    url: "https://eparmedx.com/wp-content/uploads/2025/01/PARQPlus2025Fillable.pdf",
+    sendTo: "vikki@iteratecoaching.com"
+  };
+  // A short "download it, fill it in, email it back" block. Used on the health step and after the intake is sent.
+  function parqBlock(lead) {
+    var box = el("div", "parq");
+    box.appendChild(el("p", null, lead));
+    var a = el("a", "btn ghost", "Download the PAR-Q+ (PDF)"); a.href = PARQ.url; a.target = "_blank"; a.rel = "noopener"; a.id = "parq-link";
+    box.appendChild(a);
+    box.appendChild(el("p", "sub", "Fill it in and email it to " + PARQ.sendTo + "."));
+    return box;
+  }
   function q(id, label, type, extra) { var o = { id: id, label: label, type: type }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
 
   var SECTIONS = [
@@ -73,7 +88,7 @@
       q("support", "Who at home supports this goal, and who makes it harder?", "long"),
       q("events", "Any travel, holidays or big events in the next 3 months?", "long")
     ] },
-    { id: "health", title: "Health screen", intro: "The PAR-Q+ is a separate PDF your coach sends you. Fill that in as well.", questions: [
+    { id: "health", title: "Health screen", parq: true, questions: [
       q("heart", "Has a doctor ever said you have a heart condition or high blood pressure?", "choice", { options: YN, required: true }),
       q("chest", "Do you get chest pain, dizziness or fainting, at rest or during exercise?", "choice", { options: YN, required: true }),
       q("symptoms", "Do you get any of these: shortness of breath at rest or with light effort, a racing or irregular heartbeat, swollen ankles, or leg pain when walking?", "choice", { options: YN, required: true }),
@@ -170,6 +185,7 @@
       left.appendChild(el("h2", null, sec.title)); head.appendChild(left); box.appendChild(head);
       if (step === 0) box.appendChild(el("p", "sub", "This is how I get to know you before I write your plan. Your answers save as you go, so you can stop and come back. Questions marked * are needed."));
       if (sec.intro) box.appendChild(el("p", "sub", sec.intro));
+      if (sec.parq) box.appendChild(parqBlock("The PAR-Q+ is a short, standard health questionnaire. It is a separate form, so download it here."));
       var form = el("div", "intake");
       sec.questions.forEach(function (qu) {
         var wrap = el("div", "q"); wrap.id = "wrap-" + qu.id;
@@ -228,5 +244,5 @@
     draw();
   }
 
-  window.Intake = { sections: SECTIONS, mount: mount, flags: flags, renderAnswers: renderAnswers };
+  window.Intake = { sections: SECTIONS, mount: mount, flags: flags, renderAnswers: renderAnswers, parqBlock: parqBlock };
 })();
