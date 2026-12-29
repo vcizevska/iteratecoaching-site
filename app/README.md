@@ -13,7 +13,8 @@ Plain HTML, CSS and JS, no build step. Data and sign-in are in Supabase.
 - `intake.js`: intake questions, the intake form, and the coach screening flags.
 - `config.js`: Supabase project URL and publishable key. Never a secret key.
 - `schema.sql`: tables and row-level security. Run once in the Supabase SQL editor.
-- `programs/first-strength.json`: starter program template.
+- `programs/index.json`: the list of starter programs. Each entry names a file in `programs/`.
+- `programs/*.json`: one starter program each. To add one, add the file and a line in `index.json`.
 
 ## One-time setup in Supabase
 

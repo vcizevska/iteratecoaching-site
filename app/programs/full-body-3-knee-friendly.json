@@ -1,5 +1,5 @@
 {
- "title": "First strength program",
+ "title": "Full body, 3 days plus 1 optional (knee-friendly, no barbell)",
  "unit": "lb",
  "rules": [
   "Train Day A, B and C each week with a rest day between them. Day D is optional.",
@@ -26,16 +26,14 @@
      "name": "Hip thrust machine",
      "sets": 3,
      "reps": "8-12",
-     "cue": "Start 95 lb (machine 45 + two 25s). All the way down, squeeze 1 second at the top, ribs down. Rest 2 minutes.",
-     "start": 95
+     "cue": "All the way down, squeeze 1 second at the top, ribs down. Rest 2 minutes."
     },
     {
      "id": "press",
      "name": "Leg press",
      "sets": 3,
      "reps": "10-15",
-     "cue": "Start 95 lb (machine 45 + two 25s). Only as deep as the knee stays quiet. Do not lock the knees. Rest 2 minutes.",
-     "start": 95
+     "cue": "Only as deep as the knee stays quiet. Do not lock the knees. Rest 2 minutes."
     },
     {
      "id": "pulldown",
@@ -49,23 +47,21 @@
      "name": "Seated abduction, leaning forward",
      "sets": 2,
      "reps": "12-15",
-     "cue": "Start 45 lb. Chest forward, push out smooth, slow back in.",
-     "start": 45
+     "cue": "Chest forward, push out smooth, slow back in."
     },
     {
      "id": "incline",
      "name": "Incline press",
      "sets": 2,
      "reps": "8-15",
-     "cue": "Machine or Smith. Controlled down, no bounce."
+     "cue": "Machine or dumbbells. Controlled down, no bounce."
     },
     {
      "id": "legext",
      "name": "Leg extension",
      "sets": 2,
      "reps": "12-15",
-     "cue": "Start 35 lb. Sit tall, slow and smooth. Only the part of the range that does not hurt.",
-     "start": 35
+     "cue": "Sit tall, slow and smooth. Only the part of the range that does not hurt."
     },
     {
      "id": "hipraise",
@@ -97,8 +93,7 @@
      "name": "Dumbbell RDL",
      "sets": 2,
      "reps": "12-15",
-     "cue": "5 lb in each hand. Hips back, knees soft, flat back, stop when the hamstrings pull. Once it looks solid, try B-stance.",
-     "start": 5
+     "cue": "Light dumbbells. Hips back, knees soft, flat back, stop when the hamstrings pull. Once it looks solid, try B-stance."
     },
     {
      "id": "row",
@@ -112,8 +107,7 @@
      "name": "Glute kickback machine",
      "sets": 2,
      "reps": "10-15 each side",
-     "cue": "Start about 22 lb. Squeeze at the top, no low-back arch.",
-     "start": 22
+     "cue": "Squeeze at the top, no low-back arch."
     },
     {
      "id": "hamcurl",
@@ -158,16 +152,14 @@
      "name": "Hip thrust machine, lighter",
      "sets": 3,
      "reps": "12-15",
-     "cue": "Start 70 lb (machine 45 + one 25). Glute drive works too. Same full range and squeeze.",
-     "start": 70
+     "cue": "Lighter than Day A. Glute drive works too. Same full range and squeeze."
     },
     {
      "id": "press",
      "name": "Leg press",
      "sets": 3,
      "reps": "10-15",
-     "cue": "Start 95 lb (machine 45 + two 25s). Only as deep as the knee stays quiet. Do not lock the knees. Rest 2 minutes.",
-     "start": 95
+     "cue": "Only as deep as the knee stays quiet. Do not lock the knees. Rest 2 minutes."
     },
     {
      "id": "revlunge",
@@ -189,7 +181,7 @@
      "name": "Incline press",
      "sets": 2,
      "reps": "8-15",
-     "cue": "Machine or Smith. Controlled down, no bounce."
+     "cue": "Machine or dumbbells. Controlled down, no bounce."
     },
     {
      "id": "hamcurl",
@@ -235,16 +227,14 @@
      "name": "Seated abduction, sitting upright",
      "sets": 2,
      "reps": "15-20",
-     "cue": "Start 35 lb, lighter than Day A. Smooth, no grinding.",
-     "start": 35
+     "cue": "Lighter than Day A. Smooth, no grinding."
     },
     {
      "id": "kickeasy",
      "name": "Glute kickback machine, easy",
      "sets": 2,
      "reps": "12-15 each side",
-     "cue": "Same weight as Day B or a little less. Stop with 3 reps left.",
-     "start": 22
+     "cue": "Same weight as Day B or a little less. Stop with 3 reps left."
     },
     {
      "id": "pulldown1",

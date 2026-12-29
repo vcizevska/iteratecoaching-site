@@ -3,7 +3,7 @@
   "use strict";
   var A = window.App, el = A.el, sb = A.sb;
   var main = document.getElementById("main"), banner = document.getElementById("banner"), statusEl = document.getElementById("status");
-  var user = null, clients = [], lastLogged = {}, selected = null, invites = [];
+  var user = null, clients = [], lastLogged = {}, selected = null, invites = [], templates = [];
 
   document.getElementById("today").textContent = "All clients";
   function showBanner(t) { banner.textContent = t; banner.hidden = !t; }
@@ -27,7 +27,28 @@
     }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
   });
 
+  // Starter programs live in programs/index.json. A missing or broken list is shown, never hidden.
+  function loadTemplates() {
+    return fetch("programs/index.json").then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (list) {
+      templates = Array.isArray(list) ? list.filter(function (t) { return t && typeof t.file === "string" && /^[a-z0-9-]+\.json$/.test(t.file) && typeof t.title === "string"; }) : [];
+    }).catch(function () { templates = []; showBanner("Could not load the list of starter programs. Reload the page."); });
+  }
+  function templatePicker(id) {
+    var sel = el("select", "input"); sel.id = id;
+    templates.forEach(function (t) { var o = el("option", null, t.title); o.value = t.file; sel.appendChild(o); });
+    return sel;
+  }
+  function fetchTemplate(file) {
+    return fetch("programs/" + file).then(function (r) { if (!r.ok) throw new Error("could not load that starter program."); return r.json(); }).then(function (data) {
+      var why = A.validateProgram(data); if (why) throw new Error(why);
+      return data;
+    });
+  }
+
   function loadClients() {
+    loadTemplates().then(function () { loadClientsNow(); });
+  }
+  function loadClientsNow() {
     Promise.all([
       sb.from("profiles").select("id,email,display_name,created_at").order("created_at", { ascending: true }),
       sb.from("sessions").select("client_id,date").order("date", { ascending: false }).limit(2000),
@@ -88,23 +109,26 @@
       card.appendChild(el("p", "lbl", "Added, not signed in yet"));
       var list = el("div", "clients");
       waiting.forEach(function (i) {
-        var row = el("div", "client"); row.style.cursor = "default";
+        var row = el("div", "client stack"); row.style.cursor = "default";
         var hasProg = i.program && typeof i.program === "object";
         row.appendChild(el("span", null, i.email + (i.kind === "plan" ? " · 8-week plan" : " · 1:1 coaching") + (hasProg ? " · program ready: " + (i.program.title || "untitled") : "")));
         var acts = el("div", "row");
         if (!hasProg) {
-          // Attaches the starter program to this email so it is already assigned when they first sign in.
-          var at = el("button", "linkbtn", "Attach starter program"); at.type = "button"; at.id = "attach-" + i.email.replace(/[^a-z0-9]/g, "-");
+          // Attaches the chosen starter program to this email so it is already assigned when they first sign in.
+          var slug = i.email.replace(/[^a-z0-9]/g, "-");
+          var pick = templatePicker("tpl-" + slug); pick.setAttribute("aria-label", "Starter program for " + i.email);
+          var at = el("button", "linkbtn", "Attach program"); at.type = "button"; at.id = "attach-" + slug;
           at.addEventListener("click", function () {
+            if (!pick.value) { msg.className = "err"; msg.textContent = "No starter programs to choose from."; return; }
             at.disabled = true; msg.className = "sub"; msg.textContent = "Attaching...";
-            fetch("programs/first-strength.json").then(function (r) { if (!r.ok) throw new Error("template"); return r.json(); }).then(function (data) {
-              var why = A.validateProgram(data); if (why) throw new Error(why);
+            fetchTemplate(pick.value).then(function (data) {
               return sb.from("invites").update({ program: data }).eq("email", i.email).select("email");
             }).then(function (r) {
               if (r.error || !r.data || !r.data.length) throw new Error(r.error ? r.error.message : "the server did not accept the change.");
               setStatus("Program attached", true); loadClients();
             }).catch(function (e) { at.disabled = false; msg.className = "err"; msg.textContent = "Not attached: " + (e && e.message ? e.message : "could not reach the server."); });
           });
+          acts.appendChild(pick);
           acts.appendChild(at);
         }
         var rm = el("button", "linkbtn", "Remove"); rm.type = "button";
@@ -183,18 +207,22 @@
     var ta = el("textarea", "json"); ta.id = "prog-json"; ta.spellcheck = false; ta.value = prog ? JSON.stringify(prog.data, null, 1) : "";
     var msg = el("p", "sub"); msg.setAttribute("role", "status");
     var row = el("div", "row");
-    var load = el("button", "btn ghost", "Load starter template"); load.type = "button";
+    var tpl = templatePicker("tpl-editor"); tpl.setAttribute("aria-label", "Starter program");
+    var load = el("button", "btn ghost", "Load starter program"); load.type = "button";
     var save = el("button", "btn", prog ? "Save changes" : "Assign program"); save.type = "button";
-    row.appendChild(save); row.appendChild(load);
-    [lbl, ta, row, msg].forEach(function (n) { ed.appendChild(n); });
+    row.appendChild(save);
+    var row2 = el("div", "row"); row2.appendChild(tpl); row2.appendChild(load);
+    var lbl2 = el("label", "lbl", "Or start from a starter program"); lbl2.htmlFor = "tpl-editor";
+    [lbl, ta, row, msg, lbl2, row2].forEach(function (n) { ed.appendChild(n); });
     detail.appendChild(ed);
 
     load.addEventListener("click", function () {
-      if (ta.value.trim() && ta.dataset.confirm !== "1") { ta.dataset.confirm = "1"; msg.className = "err"; msg.textContent = "This replaces what is in the box. Tap again to load the template."; return; }
+      if (!tpl.value) { msg.className = "err"; msg.textContent = "No starter programs to choose from."; return; }
+      if (ta.value.trim() && ta.dataset.confirm !== tpl.value) { ta.dataset.confirm = tpl.value; msg.className = "err"; msg.textContent = "This replaces what is in the box. Tap again to load it."; return; }
       ta.dataset.confirm = "";
-      fetch("programs/first-strength.json").then(function (r) { if (!r.ok) throw new Error(); return r.text(); }).then(function (t) {
-        ta.value = t; msg.className = "sub"; msg.textContent = "Template loaded. Edit it, then save.";
-      }).catch(function () { msg.className = "err"; msg.textContent = "Could not load the template file."; });
+      fetchTemplate(tpl.value).then(function (data) {
+        ta.value = JSON.stringify(data, null, 1); msg.className = "sub"; msg.textContent = "Loaded. Edit it if needed, then save.";
+      }).catch(function (e) { msg.className = "err"; msg.textContent = "Not loaded: " + (e && e.message ? e.message : "could not load that starter program."); });
     });
     save.addEventListener("click", function () {
       var data; try { data = JSON.parse(ta.value); } catch (e) { msg.className = "err"; msg.textContent = "This is not valid JSON: " + e.message; return; }

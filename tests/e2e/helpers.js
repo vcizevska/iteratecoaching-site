@@ -90,7 +90,9 @@ async function signInThroughPage(page, db, email, pagePath) {
 }
 
 function starterProgram() {
-  return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "app", "programs", "first-strength.json"), "utf8"));
+  const dir = path.join(__dirname, "..", "..", "app", "programs");
+  const list = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"));
+  return JSON.parse(fs.readFileSync(path.join(dir, list[0].file), "utf8"));
 }
 
 module.exports = { admin, anon, testEmail, createUser, deleteUser, removeAddedEmails, otpFor, apiClientFor, signInThroughPage, starterProgram };

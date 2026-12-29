@@ -63,6 +63,15 @@ test.describe("Training log, coach view and access rules", () => {
     await expect(page.getByRole("heading", { name: "Intake" })).toBeVisible();
     await expect(page.locator("#detail")).toContainText(firstEx.name + ": 95 x 10");
     await expect(page.locator("#prog-json")).toHaveValue(/"title"/);
+    // Every starter program in the list loads and passes the app's own checks.
+    const count = await page.locator("#tpl-editor option").count();
+    expect(count).toBeGreaterThan(0);
+    for (let n = 0; n < count; n++) {
+      await page.locator("#tpl-editor").selectOption({ index: n });
+      await page.getByRole("button", { name: "Load starter program" }).click();
+      await page.getByRole("button", { name: "Load starter program" }).click();
+      await expect(page.getByText("Loaded. Edit it if needed, then save.")).toBeVisible();
+    }
 
     // The coach adds an 8-week plan customer by email.
     await page.locator("#plan-email").fill(emails.added);
