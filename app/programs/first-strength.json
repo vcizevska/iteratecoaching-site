@@ -1,0 +1,278 @@
+{
+ "title": "First strength program",
+ "unit": "lb",
+ "rules": [
+  "Days A, B and C are the week. Keep a day between them. Day D is extra, only on a day you feel fresh.",
+  "Stop each set with about 2 reps left. Clean reps matter more than weight.",
+  "Slow on the way down, about 2 to 3 seconds.",
+  "Rest about 2 minutes on thrusts, leg press and split squats, about 1 minute on the rest.",
+  "When every set reaches the top of the rep range and it felt clean, add the smallest weight next time.",
+  "Stay in the range that does not hurt. If pain goes past mild, or it is worse the next morning, cut the range or the weight, or skip that lift.",
+  "Single-leg lifts: start with the weaker side and match the reps on the other side."
+ ],
+ "days": [
+  {
+   "id": "fbA",
+   "label": "Day A",
+   "when": "Mon",
+   "title": "Full body A",
+   "note": "Heavier hip thrust, leg press, pull and press.",
+   "exercises": [
+    {
+     "id": "thrust",
+     "name": "Hip thrust machine",
+     "sets": 3,
+     "reps": "8-12",
+     "cue": "Start 95 lb (machine 45 + two 25s). All the way down, squeeze 1 second at the top, ribs down. Rest 2 minutes.",
+     "start": 95
+    },
+    {
+     "id": "press",
+     "name": "Leg press",
+     "sets": 3,
+     "reps": "10-15",
+     "cue": "Start 95 lb (machine 45 + two 25s). Only as deep as the knee stays quiet. Do not lock the knees. Rest 2 minutes.",
+     "start": 95
+    },
+    {
+     "id": "pulldown",
+     "name": "Lat pulldown",
+     "sets": 2,
+     "reps": "10-15",
+     "cue": "Pull the elbows down to the sides. No leaning way back."
+    },
+    {
+     "id": "abdlean",
+     "name": "Seated abduction, leaning forward",
+     "sets": 2,
+     "reps": "12-15",
+     "cue": "Start 45 lb. Chest forward, push out smooth, slow back in.",
+     "start": 45
+    },
+    {
+     "id": "incline",
+     "name": "Incline press",
+     "sets": 2,
+     "reps": "8-15",
+     "cue": "Machine or Smith. Controlled down, no bounce."
+    },
+    {
+     "id": "legext",
+     "name": "Leg extension",
+     "sets": 2,
+     "reps": "12-15",
+     "cue": "Start 35 lb. Sit tall, slow and smooth. Only the part of the range that does not hurt.",
+     "start": 35
+    },
+    {
+     "id": "sideraise",
+     "name": "Side-lying leg raise",
+     "sets": 2,
+     "reps": "12-15 each side",
+     "cue": "Top leg straight and a little behind you, toes forward. Lift slow, no rocking.",
+     "bw": true
+    }
+   ]
+  },
+  {
+   "id": "fbB",
+   "label": "Day B",
+   "when": "Thu",
+   "title": "Full body B",
+   "note": "Single-leg work, hinge, hamstrings, row, calves.",
+   "exercises": [
+    {
+     "id": "bss",
+     "name": "Bulgarian split squat",
+     "sets": 2,
+     "reps": "8-12 each side",
+     "cue": "Bodyweight, stick for balance. Only as deep as the knee stays quiet. Dumbbells come later, once full depth feels fine.",
+     "bw": true
+    },
+    {
+     "id": "dbrdl",
+     "name": "Dumbbell RDL",
+     "sets": 2,
+     "reps": "12-15",
+     "cue": "5 lb in each hand. Hips back, knees soft, flat back, stop when the hamstrings pull. Once it looks solid, try B-stance.",
+     "start": 5
+    },
+    {
+     "id": "row",
+     "name": "Row machine",
+     "sets": 2,
+     "reps": "10-15",
+     "cue": "Chest on the pad. Pull the elbows back, pause, slow return."
+    },
+    {
+     "id": "kick",
+     "name": "Glute kickback machine",
+     "sets": 2,
+     "reps": "10-15 each side",
+     "cue": "Start about 22 lb. Squeeze at the top, no low-back arch.",
+     "start": 22
+    },
+    {
+     "id": "hamcurl",
+     "name": "Seated hamstring curl",
+     "sets": 2,
+     "reps": "10-15",
+     "cue": "Pick a weight that lands in the rep range with 2 reps left."
+    },
+    {
+     "id": "latraise",
+     "name": "Lateral raise machine",
+     "sets": 2,
+     "reps": "12-15",
+     "cue": "Light. Stop at shoulder height, slow down."
+    },
+    {
+     "id": "calf",
+     "name": "Calf raise",
+     "sets": 2,
+     "reps": "10-15",
+     "cue": "Pause 1 second at the bottom and at the top. Ankles straight, no rolling out."
+    },
+    {
+     "id": "legraise",
+     "name": "Lying leg raise",
+     "sets": 2,
+     "reps": "8-15",
+     "cue": "Low back stays on the floor. Bend the knees if the back lifts.",
+     "bw": true
+    }
+   ]
+  },
+  {
+   "id": "fbC",
+   "label": "Day C",
+   "when": "Sat",
+   "title": "Full body C",
+   "note": "Lighter thrust, lunge, hips, press, calves.",
+   "exercises": [
+    {
+     "id": "thrustlight",
+     "name": "Hip thrust machine, lighter",
+     "sets": 3,
+     "reps": "12-15",
+     "cue": "Start 70 lb (machine 45 + one 25). Glute drive works too. Same full range and squeeze.",
+     "start": 70
+    },
+    {
+     "id": "press",
+     "name": "Leg press",
+     "sets": 3,
+     "reps": "10-15",
+     "cue": "Start 95 lb (machine 45 + two 25s). Only as deep as the knee stays quiet. Do not lock the knees. Rest 2 minutes.",
+     "start": 95
+    },
+    {
+     "id": "revlunge",
+     "name": "Reverse lunge",
+     "sets": 2,
+     "reps": "8-12 each side",
+     "cue": "Bodyweight, stick for support. Step back, front shin upright, push through the front heel.",
+     "bw": true
+    },
+    {
+     "id": "cableabd",
+     "name": "Standing cable abduction",
+     "sets": 2,
+     "reps": "12-15 each side",
+     "cue": "Ankle strap, lightest plate to start. Stand tall, no hip hike. The leaned-back abduction machine also works."
+    },
+    {
+     "id": "incline",
+     "name": "Incline press",
+     "sets": 2,
+     "reps": "8-15",
+     "cue": "Machine or Smith. Controlled down, no bounce."
+    },
+    {
+     "id": "hamcurl",
+     "name": "Seated hamstring curl",
+     "sets": 2,
+     "reps": "10-15",
+     "cue": "Pick a weight that lands in the rep range with 2 reps left."
+    },
+    {
+     "id": "calf",
+     "name": "Calf raise",
+     "sets": 2,
+     "reps": "10-15",
+     "cue": "Pause 1 second at the bottom and at the top. Ankles straight, no rolling out."
+    },
+    {
+     "id": "sideraise",
+     "name": "Side-lying leg raise",
+     "sets": 2,
+     "reps": "12-15 each side",
+     "cue": "Top leg straight and a little behind you, toes forward. Lift slow, no rocking.",
+     "bw": true
+    }
+   ]
+  },
+  {
+   "id": "fbD",
+   "label": "Day D",
+   "when": "Optional",
+   "title": "Full body, easy",
+   "note": "Optional. Light work only, stop every set with 3 reps left.",
+   "exercises": [
+    {
+     "id": "frog",
+     "name": "Frog pumps",
+     "sets": 2,
+     "reps": "15-20",
+     "cue": "On your back, soles of the feet together, knees out. Short squeeze at the top.",
+     "bw": true
+    },
+    {
+     "id": "abdup",
+     "name": "Seated abduction, sitting upright",
+     "sets": 2,
+     "reps": "15-20",
+     "cue": "Start 35 lb, lighter than Day A. Smooth, no grinding.",
+     "start": 35
+    },
+    {
+     "id": "kickeasy",
+     "name": "Glute kickback machine, easy",
+     "sets": 2,
+     "reps": "12-15 each side",
+     "cue": "Same weight as Day B or a little less. Stop with 3 reps left.",
+     "start": 22
+    },
+    {
+     "id": "pulldown1",
+     "name": "Single-arm pulldown",
+     "sets": 2,
+     "reps": "10-15 each side",
+     "cue": "Pull the elbow to the hip. Slow return."
+    },
+    {
+     "id": "latraise",
+     "name": "Lateral raise machine",
+     "sets": 2,
+     "reps": "12-15",
+     "cue": "Light. Stop at shoulder height, slow down."
+    },
+    {
+     "id": "revfly",
+     "name": "Machine reverse fly",
+     "sets": 2,
+     "reps": "12-15",
+     "cue": "Light. Arms wide, no shrugging."
+    },
+    {
+     "id": "legraise",
+     "name": "Lying leg raise",
+     "sets": 2,
+     "reps": "8-15",
+     "cue": "Low back stays on the floor. Bend the knees if the back lifts.",
+     "bw": true
+    }
+   ]
+  }
+ ]
+}

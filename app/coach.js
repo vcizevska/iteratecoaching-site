@@ -1,0 +1,126 @@
+// Coach page: every client's log, and assigning or editing a client's program.
+(function () {
+  "use strict";
+  var A = window.App, el = A.el, sb = A.sb;
+  var main = document.getElementById("main"), banner = document.getElementById("banner"), statusEl = document.getElementById("status");
+  var user = null, clients = [], lastLogged = {}, selected = null;
+
+  document.getElementById("today").textContent = "All clients";
+  function showBanner(t) { banner.textContent = t; banner.hidden = !t; }
+  function setStatus(t, ok) { statusEl.textContent = t; statusEl.className = "status" + (ok ? " ok" : ""); }
+
+  if (!A.configured) {
+    main.appendChild(el("div", "card", "This app is not connected to its database yet. The Supabase settings in config.js are missing."));
+    return;
+  }
+  document.getElementById("signOut").addEventListener("click", function () { sb.auth.signOut(); });
+
+  A.watchAuth(function (u) {
+    user = u; selected = null; showBanner(""); setStatus("");
+    document.getElementById("signOut").hidden = !u;
+    if (!u) { A.mountAuth(main); return; }
+    main.textContent = ""; main.appendChild(el("p", "empty", "Loading..."));
+    sb.from("coaches").select("user_id").eq("user_id", u.id).limit(1).then(function (r) {
+      if (r.error) { showBanner("Could not check coach access: " + r.error.message); return; }
+      if (!r.data || !r.data.length) { main.textContent = ""; main.appendChild(el("div", "card", "This page is for the coach. Your own log is under My log.")); return; }
+      loadClients();
+    }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
+  });
+
+  function loadClients() {
+    Promise.all([
+      sb.from("profiles").select("id,email,display_name,created_at").order("created_at", { ascending: true }),
+      sb.from("sessions").select("client_id,date").order("date", { ascending: false }).limit(2000)
+    ]).then(function (res) {
+      if (res[0].error || res[1].error) { showBanner("Could not load clients: " + (res[0].error || res[1].error).message); return; }
+      clients = res[0].data || []; lastLogged = {};
+      (res[1].data || []).forEach(function (s) { if (!lastLogged[s.client_id]) lastLogged[s.client_id] = s.date; });
+      render();
+    }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
+  }
+
+  function render() {
+    main.textContent = "";
+    var card = el("div", "card"); card.appendChild(el("h2", null, "Clients"));
+    var list = el("div", "clients");
+    if (!clients.length) list.appendChild(el("p", "empty", "No one has signed up yet."));
+    clients.forEach(function (c) {
+      var b = el("button", "client"); b.type = "button"; b.setAttribute("aria-pressed", selected === c.id ? "true" : "false");
+      b.appendChild(el("span", null, c.display_name || c.email || "No email on file"));
+      b.appendChild(el("small", null, lastLogged[c.id] ? "Last logged " + A.niceDate(lastLogged[c.id]) : "No log yet"));
+      b.addEventListener("click", function () { selected = c.id; render(); loadClient(c); });
+      list.appendChild(b);
+    });
+    card.appendChild(list); main.appendChild(card);
+    var detail = el("div"); detail.id = "detail"; detail.style.display = "flex"; detail.style.flexDirection = "column"; detail.style.gap = "16px";
+    main.appendChild(detail);
+  }
+
+  function loadClient(c) {
+    var detail = document.getElementById("detail"); detail.textContent = ""; detail.appendChild(el("p", "empty", "Loading " + (c.email || "client") + "..."));
+    Promise.all([
+      sb.from("programs").select("id,title,data,updated_at").eq("client_id", c.id).eq("active", true).order("updated_at", { ascending: false }).limit(1),
+      sb.from("sessions").select("day_id,date,sets,updated_at").eq("client_id", c.id).order("date", { ascending: false }).limit(200)
+    ]).then(function (res) {
+      if (selected !== c.id) return;
+      if (res[0].error || res[1].error) { showBanner("Could not load this client: " + (res[0].error || res[1].error).message); return; }
+      var prog = res[0].data && res[0].data.length ? res[0].data[0] : null;
+      renderClient(c, prog, res[1].data || []);
+    }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
+  }
+
+  function renderClient(c, prog, rows) {
+    var detail = document.getElementById("detail"); detail.textContent = "";
+    var names = {}, dayTitles = {}, bw = {};
+    if (prog && !A.validateProgram(prog.data)) prog.data.days.forEach(function (d) {
+      dayTitles[d.id] = d.title; d.exercises.forEach(function (x) { names[x.id] = x.name; bw[x.id] = !!x.bw; });
+    });
+
+    var log = el("div", "card"); log.appendChild(el("h2", null, "Log"));
+    log.appendChild(el("p", "sub", c.email || ""));
+    var h = el("div", "hist"), shown = 0;
+    rows.forEach(function (s) {
+      if (!A.hasAny(s.sets)) return; shown++;
+      var d = el("details"); if (shown <= 3) d.open = true;
+      d.appendChild(el("summary", null, A.niceDate(s.date) + " · " + (dayTitles[s.day_id] || s.day_id) + " · " + A.doneCount(s.sets) + " sets done"));
+      for (var k in s.sets) if (A.hasData(s.sets[k])) d.appendChild(el("p", null, (names[k] || k) + ": " + A.fmtSets(s.sets[k], bw[k])));
+      h.appendChild(d);
+    });
+    if (!shown) h.appendChild(el("p", "empty", "Nothing logged yet."));
+    log.appendChild(h); detail.appendChild(log);
+
+    var ed = el("div", "card"); ed.appendChild(el("h2", null, prog ? "Program: " + prog.title : "Assign a program"));
+    ed.appendChild(el("p", "sub", "Paste or edit the program JSON. Keep day and exercise ids the same when you edit, so past logs still line up."));
+    var lbl = el("label", "lbl", "Program JSON"); lbl.htmlFor = "prog-json";
+    var ta = el("textarea", "json"); ta.id = "prog-json"; ta.spellcheck = false; ta.value = prog ? JSON.stringify(prog.data, null, 1) : "";
+    var msg = el("p", "sub"); msg.setAttribute("role", "status");
+    var row = el("div", "row");
+    var load = el("button", "btn ghost", "Load starter template"); load.type = "button";
+    var save = el("button", "btn", prog ? "Save changes" : "Assign program"); save.type = "button";
+    row.appendChild(save); row.appendChild(load);
+    [lbl, ta, row, msg].forEach(function (n) { ed.appendChild(n); });
+    detail.appendChild(ed);
+
+    load.addEventListener("click", function () {
+      if (ta.value.trim() && ta.dataset.confirm !== "1") { ta.dataset.confirm = "1"; msg.className = "err"; msg.textContent = "This replaces what is in the box. Tap again to load the template."; return; }
+      ta.dataset.confirm = "";
+      fetch("programs/first-strength.json").then(function (r) { if (!r.ok) throw new Error(); return r.text(); }).then(function (t) {
+        ta.value = t; msg.className = "sub"; msg.textContent = "Template loaded. Edit it, then save.";
+      }).catch(function () { msg.className = "err"; msg.textContent = "Could not load the template file."; });
+    });
+    save.addEventListener("click", function () {
+      var data; try { data = JSON.parse(ta.value); } catch (e) { msg.className = "err"; msg.textContent = "This is not valid JSON: " + e.message; return; }
+      var why = A.validateProgram(data); if (why) { msg.className = "err"; msg.textContent = why; return; }
+      save.disabled = true; msg.className = "sub"; msg.textContent = "Saving...";
+      var q = prog
+        ? sb.from("programs").update({ title: data.title, data: data, updated_at: new Date().toISOString() }).eq("id", prog.id).select("id")
+        : sb.from("programs").insert({ client_id: c.id, title: data.title, data: data, active: true }).select("id");
+      q.then(function (r) {
+        save.disabled = false;
+        if (r.error) { msg.className = "err"; msg.textContent = "Not saved: " + r.error.message; return; }
+        if (!r.data || !r.data.length) { msg.className = "err"; msg.textContent = "Not saved: the server did not accept the change."; return; }
+        setStatus("Program saved", true); loadClient(c);
+      }, function () { save.disabled = false; msg.className = "err"; msg.textContent = "Not saved: could not reach the server."; });
+    });
+  }
+})();

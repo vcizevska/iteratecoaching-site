@@ -1,0 +1,140 @@
+// Shared helpers for the client page and the coach page.
+(function () {
+  "use strict";
+  var cfg = window.APP_CONFIG || {};
+  var configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey &&
+    cfg.supabaseUrl.indexOf("YOUR-") !== 0 && cfg.supabaseAnonKey.indexOf("YOUR-") !== 0 && window.supabase);
+  var sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function niceDate(s) {
+    var p = String(s).split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+  function hasData(a) {
+    if (!Array.isArray(a)) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] && (a[i].d || a[i].w !== "" || a[i].r !== "")) return true;
+    return false;
+  }
+  function hasAny(sets) {
+    if (!sets) return false;
+    for (var k in sets) if (hasData(sets[k])) return true;
+    return false;
+  }
+  function fmtSets(a, bw) {
+    var out = [];
+    for (var i = 0; i < a.length; i++) {
+      var x = a[i];
+      if (!x || (x.w === "" && x.r === "" && !x.d)) continue;
+      var w = x.w !== "" ? x.w : (bw ? "BW" : "?");
+      out.push(w + " x " + (x.r !== "" ? x.r : "?"));
+    }
+    return out.join(", ");
+  }
+  function doneCount(sets) {
+    var n = 0;
+    for (var k in sets) { var a = sets[k]; if (Array.isArray(a)) for (var i = 0; i < a.length; i++) if (a[i] && a[i].d) n++; }
+    return n;
+  }
+
+  // Returns "" when the program is valid, else a plain message saying what is wrong.
+  function validateProgram(p) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) return "The program must be one JSON object.";
+    if (typeof p.title !== "string" || !p.title.trim()) return "Missing \"title\".";
+    if (!Array.isArray(p.days) || !p.days.length) return "\"days\" must be a list with at least one day.";
+    if (p.rules != null && !Array.isArray(p.rules)) return "\"rules\" must be a list of sentences.";
+    var dayIds = {};
+    for (var i = 0; i < p.days.length; i++) {
+      var d = p.days[i], where = "Day " + (i + 1) + ": ";
+      if (!d || typeof d.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(d.id)) return where + "\"id\" must be letters, numbers, - or _.";
+      if (dayIds[d.id]) return where + "the id \"" + d.id + "\" is used twice.";
+      dayIds[d.id] = 1;
+      if (typeof d.title !== "string" || !d.title.trim()) return where + "missing \"title\".";
+      if (!Array.isArray(d.exercises) || !d.exercises.length) return where + "\"exercises\" must be a list with at least one exercise.";
+      var exIds = {};
+      for (var j = 0; j < d.exercises.length; j++) {
+        var x = d.exercises[j], w2 = where + "exercise " + (j + 1) + ": ";
+        if (!x || typeof x.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(x.id)) return w2 + "\"id\" must be letters, numbers, - or _.";
+        if (exIds[x.id]) return w2 + "the id \"" + x.id + "\" is used twice in this day.";
+        exIds[x.id] = 1;
+        if (typeof x.name !== "string" || !x.name.trim()) return w2 + "missing \"name\".";
+        if (typeof x.sets !== "number" || x.sets % 1 !== 0 || x.sets < 1 || x.sets > 10) return w2 + "\"sets\" must be a whole number from 1 to 10.";
+        if (typeof x.reps !== "string" || !x.reps.trim()) return w2 + "\"reps\" must be text like \"8-12\".";
+        if (x.start != null && typeof x.start !== "number") return w2 + "\"start\" must be a number.";
+      }
+    }
+    return "";
+  }
+
+  // Sign-in card: email, then a link or a 6-digit code from the email.
+  function mountAuth(box) {
+    box.textContent = "";
+    var card = el("div", "card");
+    card.appendChild(el("h2", null, "Sign in"));
+    card.appendChild(el("p", "sub", "Enter your email. We send you a sign-in email, no password needed."));
+    var l1 = el("label", "lbl", "Email"); l1.htmlFor = "auth-email";
+    var email = el("input", "input"); email.id = "auth-email"; email.type = "email"; email.autocomplete = "email"; email.inputMode = "email";
+    var send = el("button", "btn", "Email me a sign-in link"); send.type = "button";
+    var msg = el("p", "sub"); msg.setAttribute("role", "status");
+    var step2 = el("div"); step2.hidden = true; step2.style.display = "none";
+    var l2 = el("label", "lbl", "Code from the email (if it shows one)"); l2.htmlFor = "auth-code";
+    var code = el("input", "input"); code.id = "auth-code"; code.inputMode = "numeric"; code.autocomplete = "one-time-code"; code.maxLength = 8;
+    var verify = el("button", "btn ghost", "Sign in with code"); verify.type = "button";
+    step2.appendChild(l2); step2.appendChild(code); step2.appendChild(verify);
+    [l1, email, send, msg, step2].forEach(function (n) { card.appendChild(n); });
+    box.appendChild(card);
+    var sentTo = "";
+    send.addEventListener("click", function () {
+      var v = email.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msg.className = "err"; msg.textContent = "Enter a full email address."; return; }
+      send.disabled = true; msg.className = "sub"; msg.textContent = "Sending...";
+      var back = location.origin + location.pathname;
+      sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: back, shouldCreateUser: true } }).then(function (r) {
+        send.disabled = false;
+        if (r.error) { msg.className = "err"; msg.textContent = "Could not send the email: " + r.error.message; return; }
+        sentTo = v; msg.className = "sub";
+        msg.textContent = "Email sent to " + v + ". Tap the link in it on this phone, or type the code below.";
+        step2.hidden = false; step2.style.display = "flex"; step2.style.flexDirection = "column"; step2.style.gap = "10px";
+      }, function () { send.disabled = false; msg.className = "err"; msg.textContent = "Could not reach the server. Check your connection and try again."; });
+    });
+    verify.addEventListener("click", function () {
+      var t = code.value.replace(/\D/g, "");
+      if (!sentTo || t.length < 6) { msg.className = "err"; msg.textContent = "Type the code from the email."; return; }
+      verify.disabled = true;
+      sb.auth.verifyOtp({ email: sentTo, token: t, type: "email" }).then(function (r) {
+        verify.disabled = false;
+        if (r.error) { msg.className = "err"; msg.textContent = "That code did not work: " + r.error.message; }
+      }, function () { verify.disabled = false; msg.className = "err"; msg.textContent = "Could not reach the server. Try again."; });
+    });
+  }
+
+  // Calls onUser(user) when signed in and onUser(null) when signed out. Never inside the auth callback itself.
+  function watchAuth(onUser) {
+    var lastId;
+    function emit(session) {
+      var u = session && session.user ? session.user : null;
+      var id = u ? u.id : null;
+      if (id === lastId) return;
+      lastId = id;
+      setTimeout(function () { onUser(u); }, 0);
+    }
+    sb.auth.onAuthStateChange(function (_e, session) { emit(session); });
+    sb.auth.getSession().then(function (r) { emit(r.data ? r.data.session : null); });
+  }
+
+  window.App = {
+    configured: configured, sb: sb, el: el, today: today, niceDate: niceDate, hasData: hasData, hasAny: hasAny,
+    fmtSets: fmtSets, doneCount: doneCount, validateProgram: validateProgram, mountAuth: mountAuth, watchAuth: watchAuth
+  };
+})();

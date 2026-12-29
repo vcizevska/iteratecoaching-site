@@ -1,0 +1,110 @@
+-- Iterate Coaching client app. Run once in the Supabase SQL editor.
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  email text,
+  display_name text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.coaches (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+
+create table if not exists public.programs (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null,
+  data jsonb not null,
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.sessions (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references public.profiles (id) on delete cascade,
+  program_id uuid references public.programs (id) on delete set null,
+  day_id text not null,
+  date date not null,
+  sets jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  unique (client_id, day_id, date)
+);
+
+create index if not exists sessions_client_date on public.sessions (client_id, date desc);
+create index if not exists programs_client on public.programs (client_id);
+
+-- A profile row is made automatically when someone signs up.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email) values (new.id, new.email)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+create or replace function public.is_coach()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.coaches where user_id = auth.uid());
+$$;
+
+alter table public.profiles enable row level security;
+alter table public.coaches  enable row level security;
+alter table public.programs enable row level security;
+alter table public.sessions enable row level security;
+
+revoke all on public.profiles, public.coaches, public.programs, public.sessions from anon;
+grant select, insert, update on public.profiles to authenticated;
+grant select on public.coaches to authenticated;
+grant select, insert, update, delete on public.programs to authenticated;
+grant select, insert, update on public.sessions to authenticated;
+
+-- profiles: you see and edit your own row; a coach sees every row.
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = auth.uid() or public.is_coach());
+drop policy if exists profiles_insert on public.profiles;
+create policy profiles_insert on public.profiles for insert to authenticated
+  with check (id = auth.uid());
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_update on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+-- coaches: you can only check whether you are one. Rows are added in the SQL editor.
+drop policy if exists coaches_select on public.coaches;
+create policy coaches_select on public.coaches for select to authenticated
+  using (user_id = auth.uid());
+
+-- programs: a client reads their own; only a coach writes.
+drop policy if exists programs_select on public.programs;
+create policy programs_select on public.programs for select to authenticated
+  using (client_id = auth.uid() or public.is_coach());
+drop policy if exists programs_insert on public.programs;
+create policy programs_insert on public.programs for insert to authenticated
+  with check (public.is_coach());
+drop policy if exists programs_update on public.programs;
+create policy programs_update on public.programs for update to authenticated
+  using (public.is_coach()) with check (public.is_coach());
+drop policy if exists programs_delete on public.programs;
+create policy programs_delete on public.programs for delete to authenticated
+  using (public.is_coach());
+
+-- sessions: a client reads and writes their own; a coach reads all.
+drop policy if exists sessions_select on public.sessions;
+create policy sessions_select on public.sessions for select to authenticated
+  using (client_id = auth.uid() or public.is_coach());
+drop policy if exists sessions_insert on public.sessions;
+create policy sessions_insert on public.sessions for insert to authenticated
+  with check (client_id = auth.uid());
+drop policy if exists sessions_update on public.sessions;
+create policy sessions_update on public.sessions for update to authenticated
+  using (client_id = auth.uid()) with check (client_id = auth.uid());
+
+-- To make yourself the coach: sign in to the app once, then run this with your email.
+-- insert into public.coaches (user_id)
+--   select id from auth.users where email = 'YOUR-EMAIL-HERE';
