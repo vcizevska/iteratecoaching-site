@@ -3,7 +3,7 @@
   "use strict";
   var A = window.App, el = A.el, sb = A.sb;
   var main = document.getElementById("main"), banner = document.getElementById("banner"), statusEl = document.getElementById("status");
-  var user = null, clients = [], lastLogged = {}, selected = null;
+  var user = null, clients = [], lastLogged = {}, selected = null, invites = [];
 
   document.getElementById("today").textContent = "All clients";
   function showBanner(t) { banner.textContent = t; banner.hidden = !t; }
@@ -30,10 +30,11 @@
   function loadClients() {
     Promise.all([
       sb.from("profiles").select("id,email,display_name,created_at").order("created_at", { ascending: true }),
-      sb.from("sessions").select("client_id,date").order("date", { ascending: false }).limit(2000)
+      sb.from("sessions").select("client_id,date").order("date", { ascending: false }).limit(2000),
+      sb.from("invites").select("email,kind,created_at").order("created_at", { ascending: true })
     ]).then(function (res) {
-      if (res[0].error || res[1].error) { showBanner("Could not load clients: " + (res[0].error || res[1].error).message); return; }
-      clients = res[0].data || []; lastLogged = {};
+      if (res[0].error || res[1].error || res[2].error) { showBanner("Could not load clients: " + (res[0].error || res[1].error || res[2].error).message); return; }
+      clients = res[0].data || []; lastLogged = {}; invites = res[2].data || [];
       (res[1].data || []).forEach(function (s) { if (!lastLogged[s.client_id]) lastLogged[s.client_id] = s.date; });
       render();
     }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
@@ -46,14 +47,72 @@
     if (!clients.length) list.appendChild(el("p", "empty", "No one has signed up yet."));
     clients.forEach(function (c) {
       var b = el("button", "client"); b.type = "button"; b.setAttribute("aria-pressed", selected === c.id ? "true" : "false");
-      b.appendChild(el("span", null, c.display_name || c.email || "No email on file"));
+      b.appendChild(el("span", null, (c.display_name || c.email || "No email on file") + (kindOf(c.email) === "plan" ? " · 8-week plan" : "")));
       b.appendChild(el("small", null, lastLogged[c.id] ? "Last logged " + A.niceDate(lastLogged[c.id]) : "No log yet"));
       b.addEventListener("click", function () { selected = c.id; render(); loadClient(c); });
       list.appendChild(b);
     });
     card.appendChild(list); main.appendChild(card);
+    main.appendChild(planCard());
     var detail = el("div"); detail.id = "detail"; detail.style.display = "flex"; detail.style.flexDirection = "column"; detail.style.gap = "16px";
     main.appendChild(detail);
+  }
+
+  function kindOf(email) {
+    var e = String(email || "").toLowerCase();
+    for (var i = 0; i < invites.length; i++) if (invites[i].email === e) return invites[i].kind;
+    return "";
+  }
+
+  // Only emails added here can create an account. The type decides what they see first.
+  function planCard() {
+    var card = el("div", "card"); card.id = "plan-card";
+    card.appendChild(el("h2", null, "Add a client"));
+    card.appendChild(el("p", "sub", "Add their email before you send them the app link. Only emails added here can sign in, and it has to be the same email they sign in with."));
+    var lbl = el("label", "lbl", "Client email"); lbl.htmlFor = "plan-email";
+    var inp = el("input", "input"); inp.id = "plan-email"; inp.type = "email"; inp.autocomplete = "off"; inp.inputMode = "email";
+    var fs = el("fieldset"); fs.appendChild(el("legend", null, "Type"));
+    var opts = el("div", "opts"), kind = "coaching";
+    [["coaching", "1:1 coaching client", "Fills in the full intake first."], ["plan", "8-week plan customer", "Skips the intake and goes straight to the plan."]].forEach(function (o, i) {
+      var lab = el("label", "opt"), r = el("input"); r.type = "radio"; r.name = "add-kind"; r.id = "add-kind-" + o[0]; r.checked = i === 0;
+      r.addEventListener("change", function () { kind = o[0]; });
+      lab.appendChild(r); lab.appendChild(el("span", null, o[1] + ". " + o[2])); opts.appendChild(lab);
+    });
+    fs.appendChild(opts);
+    var add = el("button", "btn", "Add client"); add.type = "button";
+    var msg = el("p", "sub"); msg.setAttribute("role", "status");
+    [lbl, inp, fs, add, msg].forEach(function (n) { card.appendChild(n); });
+    var signedUp = {}; clients.forEach(function (c) { if (c.email) signedUp[c.email.toLowerCase()] = 1; });
+    var waiting = invites.filter(function (i) { return !signedUp[i.email]; });
+    if (waiting.length) {
+      card.appendChild(el("p", "lbl", "Added, not signed in yet"));
+      var list = el("div", "clients");
+      waiting.forEach(function (i) {
+        var row = el("div", "client"); row.style.cursor = "default";
+        row.appendChild(el("span", null, i.email + (i.kind === "plan" ? " · 8-week plan" : " · 1:1 coaching")));
+        var rm = el("button", "linkbtn", "Remove"); rm.type = "button";
+        rm.addEventListener("click", function () {
+          rm.disabled = true;
+          sb.from("invites").delete().eq("email", i.email).select("email").then(function (r) {
+            if (r.error || !r.data || !r.data.length) { rm.disabled = false; msg.className = "err"; msg.textContent = "Not removed: " + (r.error ? r.error.message : "the server did not accept the change."); return; }
+            loadClients();
+          }, function () { rm.disabled = false; msg.className = "err"; msg.textContent = "Not removed: could not reach the server."; });
+        });
+        row.appendChild(rm); list.appendChild(row);
+      });
+      card.appendChild(list);
+    }
+    add.addEventListener("click", function () {
+      var v = inp.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msg.className = "err"; msg.textContent = "Enter a full email address."; return; }
+      add.disabled = true; msg.className = "sub"; msg.textContent = "Adding...";
+      sb.from("invites").upsert({ email: v, kind: kind }, { onConflict: "email" }).select("email").then(function (r) {
+        add.disabled = false;
+        if (r.error || !r.data || !r.data.length) { msg.className = "err"; msg.textContent = "Not added: " + (r.error ? r.error.message : "the server did not accept the change."); return; }
+        setStatus("Client added", true); loadClients();
+      }, function () { add.disabled = false; msg.className = "err"; msg.textContent = "Not added: could not reach the server."; });
+    });
+    return card;
   }
 
   function loadClient(c) {
@@ -78,7 +137,7 @@
     });
 
     var ic = el("div", "card"); ic.appendChild(el("h2", null, "Intake"));
-    if (!intake) ic.appendChild(el("p", "empty", "Not started."));
+    if (!intake) ic.appendChild(el("p", "empty", kindOf(c.email) === "plan" ? "8-week plan customer. No coaching intake; their details are on the plan request form." : "Not started."));
     else {
       ic.appendChild(el("p", "sub", intake.submitted_at ? "Sent " + new Date(intake.submitted_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Started, not sent yet. Answers so far are below."));
       var fl = window.Intake.flags(intake.answers || {});

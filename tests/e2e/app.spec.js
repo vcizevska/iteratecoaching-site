@@ -3,17 +3,18 @@ const { test, expect } = require("@playwright/test");
 const h = require("./helpers");
 
 test.describe("Training log, coach view and access rules", () => {
-  let db, coach, clientA, clientB, emails = {};
+  let db, coach, clientA, clientB, planUser, emails = {};
   const program = h.starterProgram();
   const firstDay = program.days[0];
   const firstEx = firstDay.exercises[0];
 
   test.beforeAll(async () => {
     db = h.admin();
-    emails = { coach: h.testEmail("coach"), a: h.testEmail("client-a"), b: h.testEmail("client-b") };
+    emails = { coach: h.testEmail("coach"), a: h.testEmail("client-a"), b: h.testEmail("client-b"), plan: h.testEmail("plan"), added: h.testEmail("added") };
     coach = await h.createUser(db, emails.coach);
     clientA = await h.createUser(db, emails.a);
     clientB = await h.createUser(db, emails.b);
+    planUser = await h.createUser(db, emails.plan, "plan");
     const now = new Date().toISOString();
     const steps = [
       db.from("coaches").insert({ user_id: coach.id }),
@@ -27,7 +28,8 @@ test.describe("Training log, coach view and access rules", () => {
     for (const s of steps) { const r = await s; if (r.error) throw new Error("Test setup failed: " + r.error.message); }
   });
   test.afterAll(async () => {
-    for (const u of [clientA, clientB, coach]) await h.deleteUser(db, u && u.id);
+    for (const u of [clientA, clientB, planUser, coach]) await h.deleteUser(db, u && u.id);
+    await h.removeAddedEmails(db, [emails.added]);
   });
 
   test("client logs sets and they are still there after a reload", async ({ page }) => {
@@ -61,6 +63,22 @@ test.describe("Training log, coach view and access rules", () => {
     await expect(page.getByRole("heading", { name: "Intake" })).toBeVisible();
     await expect(page.locator("#detail")).toContainText(firstEx.name + ": 95 x 10");
     await expect(page.locator("#prog-json")).toHaveValue(/"title"/);
+
+    // The coach adds an 8-week plan customer by email.
+    await page.locator("#plan-email").fill(emails.added);
+    await page.locator("label.opt", { hasText: "8-week plan customer" }).click();
+    await page.getByRole("button", { name: "Add client" }).click();
+    await expect(page.locator("#plan-card")).toContainText(emails.added);
+    const row = await db.from("invites").select("kind").eq("email", emails.added).single();
+    expect(row.error).toBeNull();
+    expect(row.data.kind).toBe("plan");
+  });
+
+  test("8-week plan customer skips the coaching intake", async ({ page }) => {
+    await h.signInThroughPage(page, db, emails.plan, "/app/#signin");
+    await expect(page.getByText("Your 8-week plan isn't in the app yet")).toBeVisible();
+    await expect(page.getByText("Step 1 of 6")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Edit my intake answers" })).toHaveCount(0);
   });
 
   test("access rules: nobody reads or changes another person's data", async () => {
@@ -69,7 +87,7 @@ test.describe("Training log, coach view and access rules", () => {
     const out = h.anon();
 
     // Signed-out visitors get nothing from any table.
-    for (const t of ["profiles", "coaches", "programs", "sessions", "intakes"]) {
+    for (const t of ["profiles", "coaches", "programs", "sessions", "intakes", "invites"]) {
       const r = await out.from(t).select("*").limit(1);
       expect(r.error || (r.data && r.data.length === 0), "signed-out read of " + t).toBeTruthy();
       expect(r.data || [], "signed-out read of " + t).toHaveLength(0);
@@ -93,6 +111,14 @@ test.describe("Training log, coach view and access rules", () => {
     expect(selfCoach.error, "client making themselves a coach").not.toBeNull();
     const ownProgram = await b.from("programs").insert({ client_id: clientB.id, title: "x", data: {}, active: true });
     expect(ownProgram.error, "client writing a program").not.toBeNull();
+
+    // Clients cannot see who else was added, and cannot add themselves as a plan customer.
+    const otherInvites = await b.from("invites").select("email");
+    expect((otherInvites.data || []).map((r) => r.email), "client B sees only their own entry").toEqual([emails.b.toLowerCase()]);
+    const selfInvite = await b.from("invites").insert({ email: "someone-else-" + Date.now() + "@iteratecoaching.com", kind: "plan" });
+    expect(selfInvite.error, "client adding an email to the client list").not.toBeNull();
+    const switchKind = await b.from("invites").update({ kind: "plan" }).eq("email", emails.b.toLowerCase()).select();
+    expect(switchKind.data || [], "client changing their own type").toHaveLength(0);
 
     // Client A cannot edit or delete the program the coach assigned.
     const edit = await a.from("programs").update({ title: "changed" }).eq("client_id", clientA.id).select();

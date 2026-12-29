@@ -39,6 +39,13 @@ create table if not exists public.intakes (
   updated_at timestamptz not null default now()
 );
 
+-- People the coach has added ahead of time, by email. kind 'plan' = 8-week plan customer (skips the coaching intake).
+create table if not exists public.invites (
+  email text primary key check (email = lower(email)),
+  kind text not null check (kind in ('plan', 'coaching')),
+  created_at timestamptz not null default now()
+);
+
 create index if not exists sessions_client_date on public.sessions (client_id, date desc);
 create index if not exists programs_client on public.programs (client_id);
 
@@ -61,6 +68,23 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from public.coaches where user_id = auth.uid());
 $$;
 
+-- Only emails the coach has added (public.invites) can create an account.
+create or replace function public.require_invite()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.email is null or not exists (select 1 from public.invites where email = lower(new.email)) then
+    raise exception 'This email has not been added as a client yet.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists require_invite_before_signup on auth.users;
+create trigger require_invite_before_signup
+  before insert on auth.users
+  for each row execute function public.require_invite();
+
+revoke execute on function public.require_invite() from public, anon, authenticated;
+
 -- These two functions are for the database only. Signed-out visitors cannot call them.
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.is_coach() from public, anon;
@@ -71,13 +95,15 @@ alter table public.coaches  enable row level security;
 alter table public.programs enable row level security;
 alter table public.sessions enable row level security;
 alter table public.intakes  enable row level security;
+alter table public.invites  enable row level security;
 
-revoke all on public.profiles, public.coaches, public.programs, public.sessions, public.intakes from anon;
+revoke all on public.profiles, public.coaches, public.programs, public.sessions, public.intakes, public.invites from anon;
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.coaches to authenticated;
 grant select, insert, update, delete on public.programs to authenticated;
 grant select, insert, update on public.sessions to authenticated;
 grant select, insert, update on public.intakes to authenticated;
+grant select, insert, update, delete on public.invites to authenticated;
 
 -- profiles: you see and edit your own row; a coach sees every row.
 drop policy if exists profiles_select on public.profiles;
@@ -131,6 +157,21 @@ drop policy if exists intakes_update on public.intakes;
 create policy intakes_update on public.intakes for update to authenticated
   using (client_id = auth.uid()) with check (client_id = auth.uid());
 
--- To make yourself the coach: sign in to the app once, then run this with your email.
+-- invites: a person can see only the row for their own sign-in email; only a coach adds or removes rows.
+drop policy if exists invites_select on public.invites;
+create policy invites_select on public.invites for select to authenticated
+  using (public.is_coach() or email = lower(auth.jwt() ->> 'email'));
+drop policy if exists invites_insert on public.invites;
+create policy invites_insert on public.invites for insert to authenticated
+  with check (public.is_coach());
+drop policy if exists invites_update on public.invites;
+create policy invites_update on public.invites for update to authenticated
+  using (public.is_coach()) with check (public.is_coach());
+drop policy if exists invites_delete on public.invites;
+create policy invites_delete on public.invites for delete to authenticated
+  using (public.is_coach());
+
+-- To make yourself the coach: add your email to invites, sign in to the app once, then run this with your email.
+-- insert into public.invites (email, kind) values ('YOUR-EMAIL-HERE', 'coaching') on conflict do nothing;
 -- insert into public.coaches (user_id)
 --   select id from auth.users where email = 'YOUR-EMAIL-HERE';

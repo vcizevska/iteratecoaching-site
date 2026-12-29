@@ -36,7 +36,12 @@ function testEmail(tag) {
   return "qa+" + tag + "-" + Date.now() + "-" + Math.floor(Math.random() * 1e6) + "@iteratecoaching.com";
 }
 
-async function createUser(db, email) {
+// Sign-up is limited to emails the coach has added, so every test user is added first.
+const addedEmails = [];
+async function createUser(db, email, kind) {
+  const inv = await db.from("invites").upsert({ email: email.toLowerCase(), kind: kind || "coaching" }, { onConflict: "email" });
+  if (inv.error) throw new Error("Adding the test email failed: " + inv.error.message);
+  addedEmails.push(email.toLowerCase());
   const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true });
   if (error) throw new Error("createUser failed: " + error.message);
   return data.user;
@@ -45,6 +50,12 @@ async function deleteUser(db, id) {
   if (!id) return;
   const { error } = await db.auth.admin.deleteUser(id);
   if (error) console.error("Cleanup failed for user " + id + ": " + error.message);
+}
+async function removeAddedEmails(db, extra) {
+  const all = addedEmails.concat(extra || []);
+  if (!all.length) return;
+  const { error } = await db.from("invites").delete().in("email", all);
+  if (error) console.error("Cleanup of test emails failed: " + error.message);
 }
 async function otpFor(db, email) {
   const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
@@ -82,4 +93,4 @@ function starterProgram() {
   return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "app", "programs", "first-strength.json"), "utf8"));
 }
 
-module.exports = { admin, anon, testEmail, createUser, deleteUser, otpFor, apiClientFor, signInThroughPage, starterProgram };
+module.exports = { admin, anon, testEmail, createUser, deleteUser, removeAddedEmails, otpFor, apiClientFor, signInThroughPage, starterProgram };

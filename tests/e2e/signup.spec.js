@@ -10,7 +10,7 @@ test.describe("Sign-up and intake", () => {
     email = h.testEmail("signup");
     user = await h.createUser(db, email);
   });
-  test.afterAll(async () => { await h.deleteUser(db, user && user.id); });
+  test.afterAll(async () => { await h.deleteUser(db, user && user.id); await h.removeAddedEmails(db); });
 
   test("start screen sends non-clients to the right forms", async ({ page }) => {
     await page.goto("/app/");
@@ -19,6 +19,16 @@ test.describe("Sign-up and intake", () => {
       const href = await page.locator(id).getAttribute("href");
       expect(href, id + " should open a Google Form").toMatch(/^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/);
     }
+  });
+
+  test("an email the coach has not added cannot sign up", async ({ page }) => {
+    const stranger = h.testEmail("stranger");
+    await page.goto("/app/#signin");
+    await page.locator("#auth-email").fill(stranger);
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(page.getByText("That email isn't set up as a client yet.")).toBeVisible();
+    const made = await db.from("profiles").select("id").eq("email", stranger);
+    expect(made.data || []).toHaveLength(0);
   });
 
   test("direct sign-in link skips the menu", async ({ page }) => {

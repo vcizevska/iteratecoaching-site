@@ -5,7 +5,7 @@
   var main = document.getElementById("main"), banner = document.getElementById("banner"), statusEl = document.getElementById("status");
   var user = null, program = null, programId = null, current = null;
   var sessions = {};   // key "dayId_date" -> { day_id, date, sets, t, dirty }
-  var timers = {}, writing = {}, intakeAnswers = {};
+  var timers = {}, writing = {}, intakeAnswers = {}, planCustomer = false;
 
   document.getElementById("today").textContent =
     new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -47,7 +47,8 @@
       sb.from("programs").select("id,title,data").eq("client_id", uid).eq("active", true).order("updated_at", { ascending: false }).limit(1),
       sb.from("sessions").select("day_id,date,sets,updated_at").eq("client_id", uid).order("date", { ascending: false }).limit(300),
       sb.from("coaches").select("user_id").eq("user_id", uid).limit(1),
-      sb.from("intakes").select("answers,submitted_at").eq("client_id", uid).limit(1)
+      sb.from("intakes").select("answers,submitted_at").eq("client_id", uid).limit(1),
+      sb.from("invites").select("kind").eq("email", String(user.email || "").toLowerCase()).limit(1)
     ]).then(function (res) {
       if (!user || user.id !== uid) return;
       var pr = res[0], se = res[1], co = res[2];
@@ -71,14 +72,20 @@
       var done = !!(row && row.submitted_at);
       try { if (done) localStorage.setItem("ic.intake.done." + uid, "1"); else if (it && it.error) done = localStorage.getItem("ic.intake.done." + uid) === "1"; } catch (e) {}
       if (it && it.error) showBanner("Could not load your intake answers from the server: " + it.error.message);
-      if (!done) { showIntake(); return; }
+      // An 8-week plan customer already sent their details on the request form, so the coaching intake is skipped.
+      var inv = res[4]; planCustomer = !!(inv && !inv.error && inv.data && inv.data.length && inv.data[0].kind === "plan");
+      try { if (planCustomer) localStorage.setItem("ic.plan." + uid, "1"); else if (inv && inv.error) planCustomer = localStorage.getItem("ic.plan." + uid) === "1"; } catch (e) {}
+      if (!done && !planCustomer) { showIntake(); return; }
       if (!program) {
         main.textContent = "";
         document.getElementById("title").textContent = "Training log";
-        main.appendChild(el("div", "card", pr.error ? "Your program could not be loaded. Check your connection and reload." : "Thanks, your answers are in. Your coach hasn't assigned a program yet. Check back soon."));
+        var waitMsg = planCustomer ? "You're in. Your 8-week plan isn't in the app yet. Check back soon." : "Thanks, your answers are in. Your coach hasn't assigned a program yet. Check back soon.";
+        main.appendChild(el("div", "card", pr.error ? "Your program could not be loaded. Check your connection and reload." : waitMsg));
         if (intakeAnswers.parq === "Not yet") main.appendChild(parqCard());
-        var ed = el("button", "linkbtn", "Edit my intake answers"); ed.type = "button"; ed.style.alignSelf = "flex-start";
-        ed.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); }); main.appendChild(ed);
+        if (!planCustomer) {
+          var ed = el("button", "linkbtn", "Edit my intake answers"); ed.type = "button"; ed.style.alignSelf = "flex-start";
+          ed.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); }); main.appendChild(ed);
+        }
         return;
       }
       document.getElementById("title").textContent = program.title;
@@ -276,9 +283,11 @@
       h.appendChild(d);
     });
     hb.appendChild(h); main.appendChild(hb);
-    var edit = el("button", "linkbtn", "Edit my intake answers"); edit.type = "button"; edit.style.alignSelf = "flex-start";
-    edit.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); });
-    main.appendChild(edit);
+    if (!planCustomer) {
+      var edit = el("button", "linkbtn", "Edit my intake answers"); edit.type = "button"; edit.style.alignSelf = "flex-start";
+      edit.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); });
+      main.appendChild(edit);
+    }
     updateProgress();
   }
 })();

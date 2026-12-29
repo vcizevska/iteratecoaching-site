@@ -108,7 +108,7 @@
 
   // Removes this person's saved copies from the browser. Used on sign-out when nothing is waiting to sync.
   function clearLocal(uid) {
-    try { ["ic.sessions.", "ic.program.", "ic.tab.", "ic.intake.", "ic.intake.done."].forEach(function (p) { localStorage.removeItem(p + uid); }); } catch (e) {}
+    try { ["ic.sessions.", "ic.program.", "ic.tab.", "ic.intake.", "ic.intake.done.", "ic.plan."].forEach(function (p) { localStorage.removeItem(p + uid); }); } catch (e) {}
   }
 
   // Sign-in card: email, then a link or a 6-digit code from the email.
@@ -136,7 +136,15 @@
       var back = location.origin + location.pathname;
       sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: back, shouldCreateUser: true } }).then(function (r) {
         send.disabled = false;
-        if (r.error) { msg.className = "err"; msg.textContent = "Could not send the email: " + r.error.message; return; }
+        if (r.error) {
+          msg.className = "err";
+          // Only emails the coach has added can sign in. The server refuses anyone else when it tries to create the account.
+          var closed = /saving new user|not been added|signups? not allowed/i.test(r.error.message || "");
+          msg.textContent = closed
+            ? "That email isn't set up as a client yet. Use the email you gave your coach. Not a client yet? Go back to iteratecoaching.com to apply or request a plan."
+            : "Could not send the email: " + r.error.message;
+          return;
+        }
         sentTo = v; msg.className = "sub";
         msg.textContent = "Email sent to " + v + ". Tap the link in it on this phone, or type the code below.";
         step2.hidden = false; step2.style.display = "flex"; step2.style.flexDirection = "column"; step2.style.gap = "10px";
