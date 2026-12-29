@@ -77,6 +77,38 @@
     return "";
   }
 
+  var FORMS = {
+    plan: "https://docs.google.com/forms/d/e/1FAIpQLSdNYyCgjYLNX-G1Qo2xTjAN_lKyjQPwx6x_i90oQwSccgst2A/viewform",
+    audit: "https://docs.google.com/forms/d/e/1FAIpQLSfE2yzvdMa7ebu5kmYmkw5yZlZY_-5uCsqxvNfd6cTXcWPXGw/viewform",
+    apply: "https://docs.google.com/forms/d/e/1FAIpQLSdqukDq5q7g6dgRJo-PFOHzvI2F1r_stV_XBtiVnm90KHR2hg/viewform"
+  };
+
+  // First screen for someone who is not signed in: clients go on to sign in, everyone else to the right form.
+  function mountStart(box) {
+    var known = false; try { known = localStorage.getItem("ic.client") === "1"; } catch (e) {}
+    if (known) { mountAuth(box); return; }
+    box.textContent = "";
+    var card = el("div", "card");
+    card.appendChild(el("h2", null, "What brings you here?"));
+    var list = el("div", "choices");
+    var b = el("button", "choice"); b.type = "button"; b.id = "start-client";
+    b.appendChild(el("b", null, "I'm a coaching client")); b.appendChild(el("span", null, "Sign in to your plan and training log."));
+    b.addEventListener("click", function () { try { localStorage.setItem("ic.client", "1"); } catch (e) {} mountAuth(box); });
+    list.appendChild(b);
+    [["plan", "I want an 8-week plan", "A one-time training and nutrition plan. Opens the request form."],
+     ["audit", "I want a plan audit", "A one-time review of the plan you already have. Opens the request form."],
+     ["apply", "I want 1:1 coaching", "Apply to book a free call. Opens the application."]].forEach(function (r) {
+      var a = el("a", "choice"); a.href = FORMS[r[0]]; a.id = "start-" + r[0];
+      a.appendChild(el("b", null, r[1])); a.appendChild(el("span", null, r[2])); list.appendChild(a);
+    });
+    card.appendChild(list); box.appendChild(card);
+  }
+
+  // Removes this person's saved copies from the browser. Used on sign-out when nothing is waiting to sync.
+  function clearLocal(uid) {
+    try { ["ic.sessions.", "ic.program.", "ic.tab.", "ic.intake.", "ic.intake.done."].forEach(function (p) { localStorage.removeItem(p + uid); }); } catch (e) {}
+  }
+
   // Sign-in card: email, then a link or a 6-digit code from the email.
   function mountAuth(box) {
     box.textContent = "";
@@ -135,6 +167,6 @@
 
   window.App = {
     configured: configured, sb: sb, el: el, today: today, niceDate: niceDate, hasData: hasData, hasAny: hasAny,
-    fmtSets: fmtSets, doneCount: doneCount, validateProgram: validateProgram, mountAuth: mountAuth, watchAuth: watchAuth
+    fmtSets: fmtSets, doneCount: doneCount, validateProgram: validateProgram, mountAuth: mountAuth, watchAuth: watchAuth, mountStart: mountStart, clearLocal: clearLocal
   };
 })();

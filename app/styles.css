@@ -98,3 +98,31 @@ textarea.json{width:100%;min-height:260px;border:1px solid var(--line);border-ra
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .err{color:var(--accent);font-weight:600;font-size:.93rem}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Intake form */
+.intake{display:flex;flex-direction:column}
+.q{border-top:1px solid var(--line);padding-block:16px;display:flex;flex-direction:column;gap:8px}
+.q[hidden]{display:none}
+.intake .q:first-child{border-top:0}
+.qlabel,fieldset legend{font-weight:600;font-size:1rem;padding:0;margin-bottom:8px;display:block}
+.qlabel{margin-bottom:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.input.area{height:auto;min-height:96px;padding:10px 12px;resize:vertical;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts.inline{flex-direction:row;flex-wrap:wrap}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:10px 12px;cursor:pointer}
+.opts.inline .opt{min-width:48px;justify-content:center}
+.opt input{margin:4px 0 0;accent-color:var(--accent);flex:none}
+.opt:has(input:checked){border-color:var(--ink)}
+fieldset>.opt{margin-top:6px}
+.hist p .ql{display:block;color:var(--muted);font-size:.84rem}
+.hist p .qa{display:block;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.flags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.flags li{border-left:3px solid var(--accent);padding-left:10px;font-weight:600;font-size:.95rem}
+.help{font-size:.88rem;color:var(--muted);margin:-2px 0 2px}
+fieldset .help{margin:-4px 0 8px}
+.choices{display:flex;flex-direction:column}
+.choice{display:flex;flex-direction:column;gap:2px;text-align:left;text-decoration:none;border:0;border-top:1px solid var(--line);border-left:3px solid transparent;background:none;padding:14px 10px;cursor:pointer;width:100%}
+.choice:hover{border-left-color:var(--accent);background:var(--bg)}
+.choice b{font-weight:600}
+.choice span{font-size:.9rem;color:var(--muted)}

@@ -1,0 +1,85 @@
+// Weekly check 1: a brand-new person signs up, fills in the intake and lands on the waiting screen.
+const { test, expect } = require("@playwright/test");
+const h = require("./helpers");
+
+test.describe("Sign-up and intake", () => {
+  let db, user, email;
+
+  test.beforeAll(async () => {
+    db = h.admin();
+    email = h.testEmail("signup");
+    user = await h.createUser(db, email);
+  });
+  test.afterAll(async () => { await h.deleteUser(db, user && user.id); });
+
+  test("start screen sends non-clients to the right forms", async ({ page }) => {
+    await page.goto("/app/");
+    await expect(page.getByRole("heading", { name: "What brings you here?" })).toBeVisible();
+    for (const id of ["#start-plan", "#start-audit", "#start-apply"]) {
+      const href = await page.locator(id).getAttribute("href");
+      expect(href, id + " should open a Google Form").toMatch(/^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/);
+    }
+  });
+
+  test("new client signs in, completes the intake and waits for a program", async ({ page }) => {
+    await h.signInThroughPage(page, db, email, "/app/");
+
+    // A sign-up creates the profile row on its own.
+    const prof = await db.from("profiles").select("id,email").eq("id", user.id);
+    expect(prof.error).toBeNull();
+    expect(prof.data).toHaveLength(1);
+
+    await expect(page.locator("#title")).toHaveText("Welcome");
+    await expect(page.getByText("Step 1 of 6")).toBeVisible();
+
+    // Needed answers are enforced.
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByText("One or more needed answers are missing on this page.")).toBeVisible();
+
+    for (let step = 1; step <= 6; step++) {
+      await expect(page.getByText("Step " + step + " of 6")).toBeVisible();
+      await fillNeededAnswers(page);
+      if (step < 6) await page.getByRole("button", { name: "Next" }).click();
+    }
+    for (const box of await page.locator(".intake input[type=checkbox]").all()) await box.check();
+    await page.getByRole("button", { name: "Send my answers" }).click();
+
+    await expect(page.getByText("Your coach hasn't assigned a program yet")).toBeVisible();
+
+    const intake = await db.from("intakes").select("answers,submitted_at").eq("client_id", user.id).single();
+    expect(intake.error).toBeNull();
+    expect(intake.data.submitted_at).not.toBeNull();
+    expect(intake.data.answers.name).toBe("Test Client");
+    const after = await db.from("profiles").select("display_name").eq("id", user.id).single();
+    expect(after.data.display_name).toBe("Test Client");
+
+    // The answers survive a reload and the intake is not asked again.
+    await page.reload();
+    await expect(page.getByText("Your coach hasn't assigned a program yet")).toBeVisible();
+
+    // A client cannot use the coach view.
+    await page.goto("/app/coach.html");
+    await expect(page.getByText("This page is for the coach.")).toBeVisible();
+  });
+});
+
+// Fills every question marked * on the current step. Picks "No" where it is offered, so no health flag is raised.
+async function fillNeededAnswers(page) {
+  for (const q of await page.locator(".intake .q:visible").all()) {
+    const legend = q.locator("legend");
+    if (await legend.count()) {
+      const text = (await legend.first().innerText()).trim();
+      if (!text.endsWith("*") || text.startsWith("Acknowledgment")) continue;
+      const no = q.locator("label.opt", { hasText: /^No$/ });
+      if (await no.count()) await no.first().click(); else await q.locator("label.opt").first().click();
+      continue;
+    }
+    const label = q.locator("label.qlabel");
+    if (!(await label.count())) continue;
+    const text = (await label.first().innerText()).trim();
+    if (!text.endsWith("*")) continue;
+    const input = q.locator("input.input, textarea.input").first();
+    const id = await input.getAttribute("id");
+    await input.fill(id === "q-name" ? "Test Client" : id === "q-age" ? "30" : "Test answer");
+  }
+}

@@ -5,7 +5,7 @@
   var main = document.getElementById("main"), banner = document.getElementById("banner"), statusEl = document.getElementById("status");
   var user = null, program = null, programId = null, current = null;
   var sessions = {};   // key "dayId_date" -> { day_id, date, sets, t, dirty }
-  var timers = {}, writing = {};
+  var timers = {}, writing = {}, intakeAnswers = {};
 
   document.getElementById("today").textContent =
     new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -18,13 +18,18 @@
     return;
   }
 
-  document.getElementById("signOut").addEventListener("click", function () { sb.auth.signOut(); });
+  document.getElementById("signOut").addEventListener("click", function () {
+    var unsent = false, k2; for (k2 in sessions) if (sessions[k2] && sessions[k2].dirty) unsent = true;
+    try { if (user && localStorage.getItem("ic.intake." + user.id)) unsent = true; } catch (e) {}
+    if (user && !unsent) A.clearLocal(user.id);
+    sb.auth.signOut();
+  });
 
   A.watchAuth(function (u) {
     user = u; program = null; programId = null; sessions = {}; showBanner(""); setStatus("");
     document.getElementById("signOut").hidden = !u;
     document.getElementById("coachLink").hidden = true;
-    if (!u) { A.mountAuth(main); return; }
+    if (!u) { document.getElementById("title").textContent = "Training log"; A.mountStart(main); return; }
     loadLocal();
     start();
   });
@@ -41,7 +46,8 @@
     Promise.all([
       sb.from("programs").select("id,title,data").eq("client_id", uid).eq("active", true).order("updated_at", { ascending: false }).limit(1),
       sb.from("sessions").select("day_id,date,sets,updated_at").eq("client_id", uid).order("date", { ascending: false }).limit(300),
-      sb.from("coaches").select("user_id").eq("user_id", uid).limit(1)
+      sb.from("coaches").select("user_id").eq("user_id", uid).limit(1),
+      sb.from("intakes").select("answers,submitted_at").eq("client_id", uid).limit(1)
     ]).then(function (res) {
       if (!user || user.id !== uid) return;
       var pr = res[0], se = res[1], co = res[2];
@@ -60,9 +66,18 @@
         try { var c = JSON.parse(localStorage.getItem("ic.program." + uid) || "null"); if (c && !A.validateProgram(c.data)) { program = c.data; programId = c.id; } } catch (e) {}
       }
       if (!se.error && se.data) mergeServer(se.data);
+      var it = res[3], row = it && !it.error && it.data && it.data.length ? it.data[0] : null;
+      intakeAnswers = row && row.answers ? row.answers : {};
+      var done = !!(row && row.submitted_at);
+      try { if (done) localStorage.setItem("ic.intake.done." + uid, "1"); else if (it && it.error) done = localStorage.getItem("ic.intake.done." + uid) === "1"; } catch (e) {}
+      if (it && it.error) showBanner("Could not load your intake answers from the server: " + it.error.message);
+      if (!done) { showIntake(); return; }
       if (!program) {
         main.textContent = "";
-        main.appendChild(el("div", "card", pr.error ? "Your program could not be loaded. Check your connection and reload." : "Your coach hasn't assigned a program yet. Check back soon."));
+        document.getElementById("title").textContent = "Training log";
+        main.appendChild(el("div", "card", pr.error ? "Your program could not be loaded. Check your connection and reload." : "Thanks, your answers are in. Your coach hasn't assigned a program yet. Check back soon."));
+        var ed = el("button", "linkbtn", "Edit my intake answers"); ed.type = "button"; ed.style.alignSelf = "flex-start";
+        ed.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); }); main.appendChild(ed);
         return;
       }
       document.getElementById("title").textContent = program.title;
@@ -70,6 +85,40 @@
     }, function () {
       showBanner("Could not reach the server. Check your connection and reload.");
     });
+  }
+
+  // Intake: shown after sign-up until it is sent, and again from "Edit my intake answers".
+  function showIntake() {
+    var uid = user.id, draft = null;
+    try { draft = JSON.parse(localStorage.getItem("ic.intake." + uid) || "null"); } catch (e) {}
+    var answers = {}, k;
+    for (k in intakeAnswers) answers[k] = intakeAnswers[k];
+    if (draft && typeof draft === "object") for (k in draft) answers[k] = draft[k];
+    document.getElementById("title").textContent = "Welcome";
+    main.textContent = ""; var box = el("div"); box.className = "intakebox"; main.appendChild(box);
+    window.Intake.mount(box, {
+      answers: answers,
+      onSave: function (ans, submitted) {
+        try { localStorage.setItem("ic.intake." + uid, JSON.stringify(ans)); } catch (e) {}
+        var now = new Date().toISOString(), row = { client_id: uid, answers: ans, updated_at: now };
+        if (submitted) row.submitted_at = now;
+        setStatus("Saving...");
+        return sb.from("intakes").upsert(row, { onConflict: "client_id" }).then(function (r) {
+          if (r.error) { intakeFailed(r.error.message); return false; }
+          setStatus("Saved", true); showBanner(""); intakeAnswers = ans;
+          if (!submitted) return true;
+          try { localStorage.removeItem("ic.intake." + uid); localStorage.setItem("ic.intake.done." + uid, "1"); } catch (e) {}
+          var nm = String(ans.name || "").trim().slice(0, 80);
+          if (!nm) return true;
+          return sb.from("profiles").update({ display_name: nm }).eq("id", uid).then(function () { return true; }, function () { return true; });
+        }, function () { intakeFailed("no connection"); return false; });
+      },
+      onDone: function () { window.scrollTo(0, 0); start(); }
+    });
+  }
+  function intakeFailed(why) {
+    setStatus("Not saved to the server");
+    showBanner("Your answers are not saved to the server yet (" + why + "). They are kept on this phone. Keep going and they will be sent with your next answer.");
   }
 
   function mergeServer(rows) {
@@ -216,6 +265,9 @@
       h.appendChild(d);
     });
     hb.appendChild(h); main.appendChild(hb);
+    var edit = el("button", "linkbtn", "Edit my intake answers"); edit.type = "button"; edit.style.alignSelf = "flex-start";
+    edit.addEventListener("click", function () { window.scrollTo(0, 0); showIntake(); });
+    main.appendChild(edit);
     updateProgress();
   }
 })();

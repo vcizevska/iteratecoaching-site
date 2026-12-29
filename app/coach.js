@@ -60,21 +60,33 @@
     var detail = document.getElementById("detail"); detail.textContent = ""; detail.appendChild(el("p", "empty", "Loading " + (c.email || "client") + "..."));
     Promise.all([
       sb.from("programs").select("id,title,data,updated_at").eq("client_id", c.id).eq("active", true).order("updated_at", { ascending: false }).limit(1),
-      sb.from("sessions").select("day_id,date,sets,updated_at").eq("client_id", c.id).order("date", { ascending: false }).limit(200)
+      sb.from("sessions").select("day_id,date,sets,updated_at").eq("client_id", c.id).order("date", { ascending: false }).limit(200),
+      sb.from("intakes").select("answers,submitted_at,updated_at").eq("client_id", c.id).limit(1)
     ]).then(function (res) {
       if (selected !== c.id) return;
-      if (res[0].error || res[1].error) { showBanner("Could not load this client: " + (res[0].error || res[1].error).message); return; }
+      if (res[0].error || res[1].error || res[2].error) { showBanner("Could not load this client: " + (res[0].error || res[1].error || res[2].error).message); return; }
       var prog = res[0].data && res[0].data.length ? res[0].data[0] : null;
-      renderClient(c, prog, res[1].data || []);
+      renderClient(c, prog, res[1].data || [], res[2].data && res[2].data.length ? res[2].data[0] : null);
     }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
   }
 
-  function renderClient(c, prog, rows) {
+  function renderClient(c, prog, rows, intake) {
     var detail = document.getElementById("detail"); detail.textContent = "";
     var names = {}, dayTitles = {}, bw = {};
     if (prog && !A.validateProgram(prog.data)) prog.data.days.forEach(function (d) {
       dayTitles[d.id] = d.title; d.exercises.forEach(function (x) { names[x.id] = x.name; bw[x.id] = !!x.bw; });
     });
+
+    var ic = el("div", "card"); ic.appendChild(el("h2", null, "Intake"));
+    if (!intake) ic.appendChild(el("p", "empty", "Not started."));
+    else {
+      ic.appendChild(el("p", "sub", intake.submitted_at ? "Sent " + new Date(intake.submitted_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Started, not sent yet. Answers so far are below."));
+      var fl = window.Intake.flags(intake.answers || {});
+      if (fl.length) { var ul = el("ul", "flags"); fl.forEach(function (t) { ul.appendChild(el("li", null, t)); }); ic.appendChild(ul); }
+      else if (intake.submitted_at) ic.appendChild(el("p", "sub", "No screening flags from the answers. Still read the PAR-Q+."));
+      var ab = el("div", "hist"); window.Intake.renderAnswers(ab, intake.answers || {}); ic.appendChild(ab);
+    }
+    detail.appendChild(ic);
 
     var log = el("div", "card"); log.appendChild(el("h2", null, "Log"));
     log.appendChild(el("p", "sub", c.email || ""));

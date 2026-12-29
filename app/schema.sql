@@ -31,6 +31,14 @@ create table if not exists public.sessions (
   unique (client_id, day_id, date)
 );
 
+-- Intake answers, one row per client.
+create table if not exists public.intakes (
+  client_id uuid primary key references public.profiles (id) on delete cascade,
+  answers jsonb not null default '{}'::jsonb,
+  submitted_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists sessions_client_date on public.sessions (client_id, date desc);
 create index if not exists programs_client on public.programs (client_id);
 
@@ -53,16 +61,23 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from public.coaches where user_id = auth.uid());
 $$;
 
+-- These two functions are for the database only. Signed-out visitors cannot call them.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_coach() from public, anon;
+grant execute on function public.is_coach() to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.coaches  enable row level security;
 alter table public.programs enable row level security;
 alter table public.sessions enable row level security;
+alter table public.intakes  enable row level security;
 
-revoke all on public.profiles, public.coaches, public.programs, public.sessions from anon;
+revoke all on public.profiles, public.coaches, public.programs, public.sessions, public.intakes from anon;
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.coaches to authenticated;
 grant select, insert, update, delete on public.programs to authenticated;
 grant select, insert, update on public.sessions to authenticated;
+grant select, insert, update on public.intakes to authenticated;
 
 -- profiles: you see and edit your own row; a coach sees every row.
 drop policy if exists profiles_select on public.profiles;
@@ -103,6 +118,17 @@ create policy sessions_insert on public.sessions for insert to authenticated
   with check (client_id = auth.uid());
 drop policy if exists sessions_update on public.sessions;
 create policy sessions_update on public.sessions for update to authenticated
+  using (client_id = auth.uid()) with check (client_id = auth.uid());
+
+-- intakes: a client reads and writes their own; a coach reads all.
+drop policy if exists intakes_select on public.intakes;
+create policy intakes_select on public.intakes for select to authenticated
+  using (client_id = auth.uid() or public.is_coach());
+drop policy if exists intakes_insert on public.intakes;
+create policy intakes_insert on public.intakes for insert to authenticated
+  with check (client_id = auth.uid());
+drop policy if exists intakes_update on public.intakes;
+create policy intakes_update on public.intakes for update to authenticated
   using (client_id = auth.uid()) with check (client_id = auth.uid());
 
 -- To make yourself the coach: sign in to the app once, then run this with your email.
