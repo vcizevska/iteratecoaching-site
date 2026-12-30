@@ -177,6 +177,48 @@ drop policy if exists invites_delete on public.invites;
 create policy invites_delete on public.invites for delete to authenticated
   using (public.is_coach());
 
+-- Invite links: a code in the app address (/app/#join=CODE) that lets a new person sign up with their own email.
+-- Using an active link adds that email to public.invites, which is what the sign-up limit checks.
+create table if not exists public.invite_links (
+  code text primary key check (code ~ '^[A-Za-z0-9]{16,64}$'),
+  kind text not null default 'coaching' check (kind in ('plan', 'coaching')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.invite_links enable row level security;
+revoke all on public.invite_links from anon;
+grant select, insert, update, delete on public.invite_links to authenticated;
+-- Only a coach can see, make or turn off links. Nobody else can read the codes.
+drop policy if exists invite_links_select on public.invite_links;
+create policy invite_links_select on public.invite_links for select to authenticated using (public.is_coach());
+drop policy if exists invite_links_insert on public.invite_links;
+create policy invite_links_insert on public.invite_links for insert to authenticated with check (public.is_coach());
+drop policy if exists invite_links_update on public.invite_links;
+create policy invite_links_update on public.invite_links for update to authenticated using (public.is_coach()) with check (public.is_coach());
+drop policy if exists invite_links_delete on public.invite_links;
+create policy invite_links_delete on public.invite_links for delete to authenticated using (public.is_coach());
+
+-- Called by the sign-up page before it asks for the sign-in email. Returns false for an unknown or turned-off code.
+-- An email that is already added keeps its type and any attached program.
+create or replace function public.join_with_link(p_code text, p_email text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  k text;
+  e text := lower(btrim(coalesce(p_email, '')));
+begin
+  if p_code is null or length(e) > 254 or e !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    return false;
+  end if;
+  select kind into k from public.invite_links where code = p_code and active;
+  if k is null then
+    return false;
+  end if;
+  insert into public.invites (email, kind) values (e, k) on conflict (email) do nothing;
+  return true;
+end $$;
+revoke execute on function public.join_with_link(text, text) from public;
+grant execute on function public.join_with_link(text, text) to anon, authenticated;
+
 -- To make yourself the coach: add your email to invites, sign in to the app once, then run this with your email.
 -- insert into public.invites (email, kind) values ('YOUR-EMAIL-HERE', 'coaching') on conflict do nothing;
 -- insert into public.coaches (user_id)

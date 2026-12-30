@@ -77,6 +77,9 @@
     return "";
   }
 
+  // Read once at load, before anything else can change the address.
+  var JOIN = (function () { var m = /^#join=([A-Za-z0-9]{16,64})$/.exec(location.hash || ""); return m ? m[1] : ""; })();
+
   var FORMS = {
     plan: "https://docs.google.com/forms/d/e/1FAIpQLSdNYyCgjYLNX-G1Qo2xTjAN_lKyjQPwx6x_i90oQwSccgst2A/viewform",
     audit: "https://docs.google.com/forms/d/e/1FAIpQLSfE2yzvdMa7ebu5kmYmkw5yZlZY_-5uCsqxvNfd6cTXcWPXGw/viewform",
@@ -85,6 +88,8 @@
 
   // First screen for someone who is not signed in: clients go on to sign in, everyone else to the right form.
   function mountStart(box) {
+    // iteratecoaching.com/app/#join=CODE is the invite link: a new person signs up with their own email, no adding step.
+    if (JOIN) { try { localStorage.setItem("ic.client", "1"); } catch (e0) {} mountAuth(box, JOIN); return; }
     // iteratecoaching.com/app/#signin is the direct link for existing clients: it skips this menu.
     var direct = location.hash === "#signin";
     var known = false; try { if (direct) localStorage.setItem("ic.client", "1"); known = localStorage.getItem("ic.client") === "1"; } catch (e) {}
@@ -112,11 +117,14 @@
   }
 
   // Sign-in card: email, then a link or a 6-digit code from the email.
-  function mountAuth(box) {
+  // With a join code (from an invite link) the email is added as a client first, then the sign-in email is sent.
+  function mountAuth(box, join) {
     box.textContent = "";
     var card = el("div", "card");
-    card.appendChild(el("h2", null, "Sign in"));
-    card.appendChild(el("p", "sub", "Enter your email. We send you a sign-in email, no password needed."));
+    card.appendChild(el("h2", null, join ? "Create your account" : "Sign in"));
+    card.appendChild(el("p", "sub", join
+      ? "Enter your email. We send you a sign-in email, no password needed. After that you fill in the intake questions."
+      : "Enter your email. We send you a sign-in email, no password needed."));
     var l1 = el("label", "lbl", "Email"); l1.htmlFor = "auth-email";
     var email = el("input", "input"); email.id = "auth-email"; email.type = "email"; email.autocomplete = "email"; email.inputMode = "email";
     var send = el("button", "btn", "Email me a sign-in link"); send.type = "button";
@@ -134,7 +142,15 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msg.className = "err"; msg.textContent = "Enter a full email address."; return; }
       send.disabled = true; msg.className = "sub"; msg.textContent = "Sending...";
       var back = location.origin + location.pathname;
-      sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: back, shouldCreateUser: true } }).then(function (r) {
+      var ready = !join ? Promise.resolve(true) : sb.rpc("join_with_link", { p_code: join, p_email: v }).then(function (r) {
+        if (r.error) throw new Error(r.error.message);
+        return r.data === true;
+      });
+      ready.then(function (ok) {
+        if (!ok) { send.disabled = false; msg.className = "err"; msg.textContent = "This invite link is no longer active. Ask your coach for a new one."; return null; }
+        return sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: back, shouldCreateUser: true } });
+      }).then(function (r) {
+        if (!r) return;
         send.disabled = false;
         if (r.error) {
           msg.className = "err";
@@ -148,7 +164,7 @@
         sentTo = v; msg.className = "sub";
         msg.textContent = "Email sent to " + v + ". Tap the link in it on this phone, or type the code below.";
         step2.hidden = false; step2.style.display = "flex"; step2.style.flexDirection = "column"; step2.style.gap = "10px";
-      }, function () { send.disabled = false; msg.className = "err"; msg.textContent = "Could not reach the server. Check your connection and try again."; });
+      }, function (e) { send.disabled = false; msg.className = "err"; msg.textContent = join && e && e.message ? "Could not use the invite link: " + e.message : "Could not reach the server. Check your connection and try again."; });
     });
     verify.addEventListener("click", function () {
       var t = code.value.replace(/\D/g, "");

@@ -3,7 +3,7 @@
   "use strict";
   var A = window.App, el = A.el, sb = A.sb;
   var main = document.getElementById("main"), banner = document.getElementById("banner"), statusEl = document.getElementById("status");
-  var user = null, clients = [], lastLogged = {}, selected = null, invites = [], templates = [];
+  var user = null, clients = [], lastLogged = {}, selected = null, invites = [], templates = [], links = [], linksError = "";
 
   document.getElementById("today").textContent = "All clients";
   function showBanner(t) { banner.textContent = t; banner.hidden = !t; }
@@ -52,10 +52,12 @@
     Promise.all([
       sb.from("profiles").select("id,email,display_name,created_at").order("created_at", { ascending: true }),
       sb.from("sessions").select("client_id,date").order("date", { ascending: false }).limit(2000),
-      sb.from("invites").select("email,kind,created_at,program").order("created_at", { ascending: true })
+      sb.from("invites").select("email,kind,created_at,program").order("created_at", { ascending: true }),
+      sb.from("invite_links").select("code,kind,created_at").eq("active", true).order("created_at", { ascending: false })
     ]).then(function (res) {
       if (res[0].error || res[1].error || res[2].error) { showBanner("Could not load clients: " + (res[0].error || res[1].error || res[2].error).message); return; }
       clients = res[0].data || []; lastLogged = {}; invites = res[2].data || [];
+      links = res[3].error ? [] : (res[3].data || []); linksError = res[3].error ? res[3].error.message : "";
       (res[1].data || []).forEach(function (s) { if (!lastLogged[s.client_id]) lastLogged[s.client_id] = s.date; });
       render();
     }, function () { showBanner("Could not reach the server. Check your connection and reload."); });
@@ -75,6 +77,7 @@
     });
     card.appendChild(list); main.appendChild(card);
     main.appendChild(planCard());
+    main.appendChild(linkCard());
     var detail = el("div"); detail.id = "detail"; detail.style.display = "flex"; detail.style.flexDirection = "column"; detail.style.gap = "16px";
     main.appendChild(detail);
   }
@@ -153,6 +156,53 @@
         setStatus("Client added", true); loadClients();
       }, function () { add.disabled = false; msg.className = "err"; msg.textContent = "Not added: could not reach the server."; });
     });
+    return card;
+  }
+
+  // Invite link: anyone who has it can create an account with their own email and gets the full intake.
+  function newCode() {
+    var abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", out = "", buf = new Uint8Array(40), i = 0;
+    while (out.length < 24) {
+      if (i === 0) crypto.getRandomValues(buf);
+      var n = buf[i]; i = (i + 1) % buf.length;
+      if (n < 224) out += abc.charAt(n % 56);   // 224 = 4 x 56, so every letter is equally likely
+    }
+    return out;
+  }
+  function linkCard() {
+    var card = el("div", "card"); card.id = "link-card";
+    card.appendChild(el("h2", null, "Invite link"));
+    card.appendChild(el("p", "sub", "For someone who skips the free call. They open the link, sign up with their own email and fill in the full intake. You don't add their email first. Anyone who has the link can use it, so replace it if it gets passed around."));
+    var msg = el("p", "sub"); msg.setAttribute("role", "status");
+    if (linksError) { msg.className = "err"; msg.textContent = "Could not load the invite link: " + linksError; card.appendChild(msg); return card; }
+    var cur = links[0];
+    if (cur) {
+      var url = location.origin + location.pathname.replace(/coach\.html$/, "") + "#join=" + cur.code;
+      var lbl = el("label", "lbl", "Current link"); lbl.htmlFor = "invite-link";
+      var box = el("input", "input"); box.id = "invite-link"; box.readOnly = true; box.value = url;
+      box.addEventListener("focus", function () { box.select(); });
+      var copy = el("button", "btn", "Copy link"); copy.type = "button"; copy.id = "invite-copy";
+      copy.addEventListener("click", function () {
+        var done = function () { msg.className = "sub"; msg.textContent = "Copied."; };
+        var manual = function () { box.focus(); box.select(); msg.className = "sub"; msg.textContent = "Select the link above and copy it."; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, manual); else manual();
+      });
+      card.appendChild(lbl); card.appendChild(box); card.appendChild(copy);
+    }
+    var make = el("button", cur ? "btn ghost" : "btn", cur ? "Replace with a new link" : "Make an invite link"); make.type = "button"; make.id = "invite-new";
+    make.addEventListener("click", function () {
+      make.disabled = true; msg.className = "sub"; msg.textContent = "Working...";
+      // The old link is turned off first, so there is never more than one that works.
+      var off = cur ? sb.from("invite_links").update({ active: false }).eq("active", true).select("code") : Promise.resolve({});
+      off.then(function (r) {
+        if (r.error) throw new Error(r.error.message);
+        return sb.from("invite_links").insert({ code: newCode(), kind: "coaching" }).select("code");
+      }).then(function (r) {
+        if (r.error || !r.data || !r.data.length) throw new Error(r.error ? r.error.message : "the server did not accept the change.");
+        setStatus(cur ? "New link made, old one is off" : "Invite link made", true); loadClients();
+      }).catch(function (e) { make.disabled = false; msg.className = "err"; msg.textContent = "Not changed: " + (e && e.message ? e.message : "could not reach the server."); });
+    });
+    card.appendChild(make); card.appendChild(msg);
     return card;
   }
 

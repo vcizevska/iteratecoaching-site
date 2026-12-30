@@ -110,7 +110,7 @@ test.describe("Training log, coach view and access rules", () => {
     const out = h.anon();
 
     // Signed-out visitors get nothing from any table.
-    for (const t of ["profiles", "coaches", "programs", "sessions", "intakes", "invites"]) {
+    for (const t of ["profiles", "coaches", "programs", "sessions", "intakes", "invites", "invite_links"]) {
       const r = await out.from(t).select("*").limit(1);
       expect(r.error || (r.data && r.data.length === 0), "signed-out read of " + t).toBeTruthy();
       expect(r.data || [], "signed-out read of " + t).toHaveLength(0);
@@ -142,6 +142,12 @@ test.describe("Training log, coach view and access rules", () => {
     expect(selfInvite.error, "client adding an email to the client list").not.toBeNull();
     const switchKind = await b.from("invites").update({ kind: "plan" }).eq("email", emails.b.toLowerCase()).select();
     expect(switchKind.data || [], "client changing their own type").toHaveLength(0);
+
+    // Clients cannot read invite links or make one.
+    const seeLinks = await b.from("invite_links").select("code");
+    expect(seeLinks.data || [], "client reading invite links").toHaveLength(0);
+    const makeLink = await b.from("invite_links").insert({ code: "clientMadeThisCode1234", kind: "coaching" });
+    expect(makeLink.error, "client making an invite link").not.toBeNull();
 
     // Client A cannot edit or delete the program the coach assigned.
     const edit = await a.from("programs").update({ title: "changed" }).eq("client_id", clientA.id).select();

@@ -31,6 +31,65 @@ test.describe("Sign-up and intake", () => {
     expect(made.data || []).toHaveLength(0);
   });
 
+  test("invite link lets a new email sign up without being added first", async ({ page }) => {
+    const code = "qaTest" + Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g, "").padEnd(14, "x").slice(0, 14);
+    const joiner = h.testEmail("joiner");
+    const made = await db.from("invite_links").insert({ code, kind: "coaching" });
+    expect(made.error).toBeNull();
+    let joinedUser;
+    try {
+      // The "send email" call is stopped here, like in the other tests. Everything before it is real.
+      await page.route("**/auth/v1/otp**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+      await page.goto("/app/#join=" + code);
+      await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+      await expect(page.locator("#start-client")).toHaveCount(0);
+      await page.locator("#auth-email").fill(joiner);
+      await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+      await expect(page.locator("#auth-code")).toBeVisible();
+
+      const added = await db.from("invites").select("email,kind").eq("email", joiner);
+      expect(added.data).toEqual([{ email: joiner, kind: "coaching" }]);
+
+      // The account can now be created, and the person gets the full intake.
+      const res = await db.auth.admin.createUser({ email: joiner, email_confirm: true });
+      expect(res.error).toBeNull();
+      joinedUser = res.data.user;
+      await page.locator("#auth-code").fill(await h.otpFor(db, joiner));
+      await page.getByRole("button", { name: "Sign in with code" }).click();
+      await expect(page.getByText("Step 1 of 6")).toBeVisible();
+    } finally {
+      await h.deleteUser(db, joinedUser && joinedUser.id);
+      await h.removeAddedEmails(db, [joiner]);
+      const gone = await db.from("invite_links").delete().eq("code", code);
+      if (gone.error) console.error("Cleanup of the test invite link failed: " + gone.error.message);
+    }
+  });
+
+  test("a made-up or turned-off invite link adds nobody", async ({ page }) => {
+    const off = "qaOff" + Math.random().toString(36).slice(2).replace(/[^a-z0-9]/g, "").padEnd(15, "x").slice(0, 15);
+    const made = await db.from("invite_links").insert({ code: off, kind: "coaching", active: false });
+    expect(made.error).toBeNull();
+    try {
+      for (const code of ["notARealCode12345678", off]) {
+        const stranger = h.testEmail("badlink");
+        await page.goto("/app/");
+        await page.goto("/app/#join=" + code);
+        await page.reload();
+        await page.locator("#auth-email").fill(stranger);
+        await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+        await expect(page.getByText("This invite link is no longer active.")).toBeVisible();
+        const added = await db.from("invites").select("email").eq("email", stranger);
+        expect(added.data || []).toHaveLength(0);
+      }
+      // Signed-out visitors cannot read the codes.
+      const peek = await h.anon().from("invite_links").select("code");
+      expect(peek.data || []).toHaveLength(0);
+    } finally {
+      const gone = await db.from("invite_links").delete().eq("code", off);
+      if (gone.error) console.error("Cleanup of the test invite link failed: " + gone.error.message);
+    }
+  });
+
   test("direct sign-in link skips the menu", async ({ page }) => {
     await page.goto("/app/#signin");
     await expect(page.locator("#auth-email")).toBeVisible();
